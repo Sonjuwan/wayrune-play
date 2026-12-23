@@ -206,7 +206,11 @@ function promote(player) {
 function play() {
     if (!interacted || !requested || document.hidden || !battleSoundEnabled()) return;
     const player = players.find((slot)=>slot.track === requested);
-    if (!player || player.element.ended || player.element.error) return;
+    if (!player || player.element.error) return;
+    if (player.element.ended) {
+        positions.delete(requested);
+        player.element.currentTime = 0;
+    }
     player.gain ??= connectChapterMusic(player.element);
     if (!player.gain) return;
     if (player.element.paused) void player.element.play().catch(()=>{});
@@ -226,6 +230,9 @@ function createPlayer() {
         if (position && position < element.duration) element.currentTime = position;
     });
     element.addEventListener('playing', ()=>promote(player));
+    element.addEventListener('ended', ()=>{
+        if (player.track === requested && element.ended) play();
+    });
     return player;
 }
 function setUp() {

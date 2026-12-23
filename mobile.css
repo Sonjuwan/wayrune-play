@@ -221,3 +221,98 @@ body.in-duel>#notice:not(:empty) {display:block!important;position:fixed;z-index
  .offer-meta .list-mana{width:1.05rem;height:1.05rem;font-size:.7rem}
  .offer-meta .wr-tier{font-size:.7rem;padding:.06em .32em}
 }
+
+/* D119 — a top-level hit target independent of the battle's clipping and
+   viewport/fullscreen state. The native modal remains above this control. */
+body.in-duel>.wr-settings-trigger{
+ position:fixed!important;top:max(6px,env(safe-area-inset-top))!important;left:max(6px,env(safe-area-inset-left))!important;right:auto!important;bottom:auto!important;
+ z-index:900!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;
+ display:grid!important;place-items:center!important;pointer-events:auto!important;touch-action:manipulation;cursor:pointer;
+ border:1px solid #e4bb78;border-radius:9px;background:#29252cf5;color:#ffedcb;font:700 26px/1 system-ui;box-shadow:0 2px 8px #0008;transform:none!important
+}
+body.in-duel>.wr-settings-trigger[hidden]{display:none!important}
+body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Settings have one compact active category; long reference material opens
+   separately and never forces the primary tabs to scroll. */
+#root .battle-settings-dialog[open]{width:min(720px,calc(100dvw - 16px));max-height:calc(100dvh - 12px);padding:clamp(6px,1.8dvh,16px);box-sizing:border-box}
+#root .battle-settings-dialog .battle-settings-header{padding-bottom:6px;gap:6px}
+#root .battle-settings-dialog .battle-settings-header h2{font-size:clamp(16px,3.5dvh,24px)}
+#root .battle-settings-dialog .battle-settings-header .save-indicator{font-size:11px;white-space:normal}
+#root .battle-settings-dialog .battle-settings-header button{white-space:nowrap}
+.wr-settings-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:7px}
+.wr-settings-tabs button{min-width:0;min-height:34px;padding:5px 3px;white-space:nowrap;font:650 clamp(10px,2.6dvh,14px)/1.2 system-ui}
+.wr-settings-tabs button[aria-pressed=true],.wr-setting-tab.is-current{border-color:#f0cc8c!important;background:#665136!important;color:#fff4dc!important}
+#root .battle-settings-dialog .wr-settings-pages{display:block}
+.wr-settings-pages>[hidden]{display:none!important}
+#root .battle-settings-dialog .wr-settings-pages .battle-setting-group{gap:5px;padding:6px;min-height:0}
+#root .battle-settings-dialog .wr-settings-pages h3{font-size:clamp(12px,2.8dvh,16px)}
+#root .battle-settings-dialog .wr-settings-pages .battle-settings-display{display:block;margin:0}
+#root .battle-settings-dialog .wr-settings-pages .adventure-tools{padding:0;max-height:none;overflow:visible}
+#root .battle-settings-dialog .wr-settings-pages .adventure-tools button{margin:0}
+.wr-setting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.wr-setting-grid button{min-width:0;min-height:32px;overflow-wrap:anywhere}
+.wr-setting-detail-content{max-height:min(50dvh,380px);overflow:auto;overscroll-behavior:contain;padding:5px 0}
+#root .battle-settings-dialog .wr-settings-detail>button{width:100%}
+#root .battle-settings-dialog .wr-settings-pages .audio-mixer{gap:5px}
+#root .battle-settings-dialog .wr-settings-pages .audio-mixer label{gap:1px 5px}
+#root .battle-settings-dialog .wr-settings-pages .audio-mixer input{grid-column:1/-1;height:22px}
+#root .battle-settings-dialog .wr-settings-pages .audio-mixer-actions{grid-column:1/-1}
+#modal.wr-tabbed-settings{width:min(94vw,580px)}
+#modal.wr-tabbed-settings .sheet-scroll{display:block;padding:clamp(10px,3dvh,22px)}
+#modal.wr-tabbed-settings h2{margin:2px 48px 9px 0}
+#modal.wr-tabbed-settings .wr-settings-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:9px}
+#modal.wr-tabbed-settings .options{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+#modal.wr-tabbed-settings .options button{display:flex;justify-content:space-between;align-items:center;padding:6px 9px;min-height:34px}
+#modal.wr-tabbed-settings .volumes{display:grid;gap:5px;margin-top:6px}
+#modal.wr-tabbed-settings .volumes label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;margin:0}
+#modal.wr-tabbed-settings .volumes input{width:100%;min-width:0;height:27px;margin:0}
+#modal.wr-tabbed-settings .wr-setting-grid button{padding:5px 8px}
+@media(orientation:landscape){
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #root .battle-settings-dialog .wr-setting-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:340px){
+ #root .battle-settings-dialog[open]{padding:5px}
+ #root .battle-settings-dialog .battle-settings-header{padding-bottom:3px}
+ .wr-settings-tabs{margin-bottom:4px}
+ .wr-settings-tabs button{min-height:27px;padding:3px 2px}
+ #root .battle-settings-dialog .wr-settings-pages .battle-setting-group{gap:3px;padding:4px}
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer input{height:14px}
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer{gap:2px 8px}
+ #root .battle-settings-dialog .wr-settings-pages :is(button,select){min-height:26px;padding:3px 5px}
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer-actions{gap:3px}
+ #root .battle-settings-dialog .wr-setting-grid{gap:4px}
+ #modal.wr-tabbed-settings .sheet-scroll{padding:7px}
+ #modal.wr-tabbed-settings h2{font-size:1.1rem;margin:0 44px 4px 0}
+ #modal.wr-tabbed-settings .wr-settings-tabs{margin-bottom:4px}
+ #modal.wr-tabbed-settings .volumes input{height:21px}
+}
+
+/* D119 regression fix: 568x214 had 27px of audio overflow.
+   Keep the same controls, but fit a one-line label/slider/value row.
+   The category heading is already present in the active tab. */
+@media (orientation:landscape) and (max-height:260px){
+ #root .battle-settings-dialog[open]{padding:4px!important;max-height:calc(100dvh - 8px)}
+ #root .battle-settings-dialog .battle-settings-header{padding:0 0 3px;gap:4px}
+ #root .battle-settings-dialog .battle-settings-header h2{font-size:16px;line-height:1.2}
+ #root .battle-settings-dialog .battle-settings-header button{min-height:26px;padding:3px 6px}
+ #root .battle-settings-dialog .wr-settings-tabs{margin-bottom:3px;gap:3px}
+ #root .battle-settings-dialog .wr-settings-pages .battle-settings-audio .battle-setting-group>h3{display:none}
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer{
+   grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px
+ }
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer label{
+   grid-template-columns:minmax(0,1fr) minmax(40px,42%) auto;
+   grid-template-rows:26px;align-items:center;gap:4px;font-size:10px;line-height:1.1
+ }
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer label input{
+   grid-column:2;grid-row:1;height:20px;min-width:0
+ }
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer label output{
+   grid-column:3;grid-row:1;min-width:3ch
+ }
+ #root .battle-settings-dialog .wr-settings-pages .audio-mixer-actions{gap:3px;flex-wrap:wrap}
+ #root .battle-settings-dialog .wr-settings-pages .battle-setting-buttons{gap:3px}
+ #root .battle-settings-dialog .wr-settings-pages .battle-setting-group>small{font-size:10px;line-height:1.2}
+ #root .battle-settings-dialog .wr-settings-pages .wr-setting-grid button{min-height:30px}
+}

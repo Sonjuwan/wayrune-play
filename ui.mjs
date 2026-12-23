@@ -20,24 +20,25 @@ for(const type of ['pointerdown','click','keydown'])document.addEventListener(ty
 function wakeAudio(){if(!document.hidden)sound.unlockBattleSound()}
 document.addEventListener('visibilitychange',wakeAudio)
 window.addEventListener('pageshow',wakeAudio)
-function settings(from){
- const previous=from?.closest?.('.options')?[...from.parentElement.children].indexOf(from):-1
- if(previous>=0)actions.length=modalStart
- const scroll=modal.querySelector('.sheet-scroll')?.scrollTop??0
- const volume=(label,value)=>'<label>'+label+'<input aria-label="'+label+' 크기" type="range" min="0" max="100" value="'+value+'"><output>'+value+'%</output></label>'
- const option=(name,label,fn)=>btn('<span>'+name+'</span><strong>'+label+'</strong>',button=>{fn();settings(button)})
+function settings(page='audio'){
+ if(!['audio','effects','other'].includes(page))page='audio'
+ actions.length=modalStart
+ const tabs=[['audio','오디오'],['effects','전투 연출'],['other','기타']]
+ const tabBar='<nav class="wr-settings-tabs" aria-label="설정 분류">'+tabs.map(([id,label])=>btn(label,()=>settings(id),'wr-setting-tab'+(id===page?' is-current':''))).join('')+'</nav>'
+ const volume=(label,value,channel)=>'<label>'+label+'<input data-channel="'+channel+'" aria-label="'+label+' 크기" type="range" min="0" max="100" value="'+value+'"><output>'+value+'%</output></label>'
+ const option=(name,label,fn)=>btn('<span>'+name+'</span><strong>'+label+'</strong>',()=>{fn();settings(page)})
  const quality=battleFxQuality()
- show('<h2>설정</h2><div class="options">'+
- option('게임 소리',sound.battleSoundEnabled()?'켜짐':'꺼짐',()=>sound.setBattleSound(!sound.battleSoundEnabled()))+
- option('전투 속도',speeds[speed],()=>{speed=nextSpeed(speed)})+
- option('시각 효과',({auto:'자동',economy:'절약',rich:'고화질'})[quality],()=>setBattleFxQuality(({auto:'economy',economy:'rich',rich:'auto'})[quality]))+
- '</div><div class="volumes">'+volume('효과음',sound.battleSoundVolume())+volume('배경음',sound.chapterMusicVolume())+'</div>'+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit'),'settings')
- modal.querySelectorAll('input').forEach((input,i)=>input.oninput=()=>{
+ let content
+ if(page==='audio')content='<div class="options">'+option('게임 소리',sound.battleSoundEnabled()?'켜짐':'꺼짐',()=>sound.setBattleSound(!sound.battleSoundEnabled()))+'</div><div class="volumes">'+volume('효과음',sound.battleSoundVolume(),'effects')+volume('배경음',sound.chapterMusicVolume(),'music')+'</div>'
+ else if(page==='effects')content='<div class="options">'+option('전투 속도',speeds[speed],()=>{speed=nextSpeed(speed)})+option('시각 효과',({auto:'자동',economy:'절약',rich:'고화질'})[quality],()=>setBattleFxQuality(({auto:'economy',economy:'rich',rich:'auto'})[quality]))+'</div>'
+ else content='<div class="wr-setting-grid">'+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit')+'</div>'
+ show('<h2>설정</h2>'+tabBar+'<section class="wr-main-settings-content">'+content+'</section>','settings wr-tabbed-settings')
+ modal.querySelectorAll('.wr-setting-tab').forEach((b,i)=>{b.dataset.settingsTab=tabs[i][0];b.setAttribute('aria-pressed',String(tabs[i][0]===page))})
+ modal.querySelectorAll('input[data-channel]').forEach(input=>input.oninput=()=>{
   input.nextElementSibling.textContent=input.value+'%'
-  if(i)sound.setChapterMusicVolume(+input.value)
+  if(input.dataset.channel==='music')sound.setChapterMusicVolume(+input.value)
   else sound.setBattleSoundVolume(+input.value)
  })
- if(previous>=0){modal.querySelectorAll('.options button')[previous]?.focus({preventScroll:true});modal.querySelector('.sheet-scroll').scrollTop=scroll}
 }
 import {ids} from './art.mjs'
 import * as g from './game.mjs'
