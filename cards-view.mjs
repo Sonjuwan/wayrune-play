@@ -60,7 +60,12 @@ export function rewardCard(id){
  const c=card(id),meta=byId.get(id)
  return '<span class="paint offer-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
   '<span class="offer-copy" data-wr-faction="'+html(meta.hero)+'">'+cardNameplate(c)+
-  '<span class="offer-meta">'+cost(c)+tierMark(meta.tier)+'</span></span>'
+  '<span class="offer-meta">'+cost(c)+'<span>'+types[c.kind]+'</span>'+tierMark(meta.tier)+'</span></span>'
+}
+
+// Carry original indexes so selection, prices and newly gained protection follow the copy.
+export function costOrder(ids){
+ return ids.map((id,index)=>({id,index})).sort((a,b)=>card(a.id).cost-card(b.id).cost)
 }
 
 export function deckList(ids){

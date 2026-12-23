@@ -44,7 +44,7 @@ const rowWeights = new Map(Object.entries(rules.weights).map(([row, weights]) =>
   return [row, byPeak]
 }))
 
-export function model(hero, { preferConcept = true, allowStrongPair = false } = {}) {
+export function model(hero, { preferConcept = true, allowStrongPair = false, connectedMedium = false } = {}) {
   if (!Object.hasOwn(rules.starters, hero)) throw Error('Unknown class')
   const pool = cards.filter(c => c.hero === 'neutral' || c.hero === hero)
   const tiers = byTierOf(pool)
@@ -72,18 +72,27 @@ export function model(hero, { preferConcept = true, allowStrongPair = false } = 
         byPeakAndTag(strong, Math.max(a.tier,b.tier,payoff.tier), tag, [payoff,a,b])
     }
   }
-  // Medium: one linked pair, with a third card unrelated to either card.
+  // A high-strength pattern has two suppliers for the same payoff and tag.
+  function suppliesSamePayoff(payoff, first, second) {
+    return payoff.uses.some(tag => first.gives.includes(tag) && second.gives.includes(tag))
+  }
+  // Archived fixed-screen trials keep their original pair-and-filler rule.
   for (const a of pool) for (const b of connected.get(a)) {
     if (a.id >= b.id) continue
     const restTier = 4 - a.tier - b.tier
     const candidates = tiers.get(restTier)
     if (!candidates) continue
     const neighborsA=connected.get(a), neighborsB=connected.get(b)
-    const unrelated=c=>c!==a && c!==b && !neighborsA.has(c) && !neighborsB.has(c)
-    if (!candidates.some(unrelated)) continue
+    const eligible=c=>{
+      if(c===a || c===b) return false
+      const joins=neighborsA.has(c) || neighborsB.has(c)
+      if(!connectedMedium) return !joins
+      return joins && !suppliesSamePayoff(a,b,c) && !suppliesSamePayoff(b,a,c) && !suppliesSamePayoff(c,a,b)
+    }
+    if (!candidates.some(eligible)) continue
     // A screen uses only a handful of these pairs. Materialize that list on demand.
     let cached
-    const thirds=()=>cached ??= candidates.filter(unrelated)
+    const thirds=()=>cached ??= candidates.filter(eligible)
     for (const tag of new Set([...links(a,b), ...links(b,a)]))
       byPeakAndTag(medium, Math.max(a.tier,b.tier,restTier), tag, {a,b,thirds})
   }

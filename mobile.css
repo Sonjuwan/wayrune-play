@@ -98,6 +98,13 @@ html[data-wr-input="touch"] #root .classic-table [draggable]{-webkit-user-drag:n
 .route-actions button,.claim-pack {padding:6px 10px;font-size:.95rem}
 .bundle-offers {grid-template-columns:repeat(3,minmax(0,1fr))}
 .reward-pack {grid-template-rows:auto 1fr auto;gap:9px}
+.reward-pack h2 small{font:600 .76em/1.2 system-ui;color:#ead9b8;white-space:nowrap}
+@media(orientation:landscape) and (max-height:540px){
+ .reward-pack h2{display:flex;align-items:baseline}
+ .reward-pack h2 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .reward-pack h2 small{flex:none;font-size:clamp(10px,3dvh,13px)}
+ .offer-meta{font-size:clamp(10px,3dvh,13px)}
+}
 .offer-cards {min-width:0;display:grid;align-content:start;gap:4px}
 .offer-card {
  min-height:46px;display:flex;align-items:center;gap:8px;width:100%;text-align:left;

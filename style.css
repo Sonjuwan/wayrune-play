@@ -102,7 +102,7 @@ dialog a{color:#ffcf85}
 }
 body:has(.lobby) .land,body:has(.lobby):before{display:none}
 .lobby{
- --scene:url("dusk.webp?wr=0.27.2");isolation:isolate;position:relative;
+ --scene:url("dusk.webp?wr=0.28.1");isolation:isolate;position:relative;
  width:100%;min-height:100vh;min-height:100dvh;margin:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
  display:grid;align-items:center;color:#fff1cf;background:#071c22
 }

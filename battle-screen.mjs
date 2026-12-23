@@ -141,3 +141,22 @@ export function protectGameTouches(doc){
   tap=null
  },{capture:true,passive:false})
 }
+
+// Keep the orientation lock across game screens. Native fullscreen exit releases it.
+export async function toggleLandscape(win=window){
+ const doc=win.document,orientation=win.screen.orientation
+ if(doc.fullscreenElement){
+  try{await doc.exitFullscreen();return '전체화면을 종료했어요.'}
+  catch{return '기기에서 전체화면을 종료해 주세요.'}
+ }
+ const installed=win.matchMedia('(display-mode: standalone)').matches||win.navigator.standalone
+ try{
+  if(doc.fullscreenEnabled)await doc.documentElement.requestFullscreen()
+  else if(!installed)return '전체화면을 지원하지 않아요. 기기를 가로로 돌려 주세요.'
+ }catch{if(!installed)return '전체화면을 열 수 없어요. 기기를 가로로 돌려 주세요.'}
+ try{
+  await orientation.lock('landscape')
+  if(!doc.fullscreenElement&&!installed){orientation.unlock();return '전체화면을 종료했어요.'}
+  return '가로 전체화면으로 전환했어요.'
+ }catch{return '자동 회전이 제한돼요. 기기를 가로로 돌려 주세요.'}
+}

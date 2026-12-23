@@ -28,8 +28,8 @@ export function planFor(seed, step) {
   return plan
 }
 
-export function model(hero) {
-  const source = indexedModel(hero,{allowStrongPair:true})
+export function model(hero, {connectedMedium = true} = {}) {
+  const source = indexedModel(hero,{allowStrongPair:true,connectedMedium})
   function offer(row,deck,rand,plan,seen) {
     const draw = source.slotSampler(row,deck)
     // Resolve strong themes before medium themes while preserving rolled display positions.

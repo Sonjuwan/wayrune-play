@@ -6,9 +6,9 @@ import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {tierMark,cardNameplate,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
+import {costOrder,tierMark,cardNameplate,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
-import {protectGameTouches} from './battle-screen.mjs'
+import {protectGameTouches,toggleLandscape} from './battle-screen.mjs'
 protectGameTouches(document)
 function credits(){
  show('<h2>전투 음악</h2>'+chapterSoundtrack.map((t,i)=>'<p><b>'+g.enemies[i].name+' · '+t.title+'</b><br>'+t.artist+' · <a href="'+t.source+'" target="_blank" rel="noopener">출처</a><br>'+(t.credit||'')+' '+(t.licenseUrl?'<a href="'+t.licenseUrl+'" target="_blank" rel="noopener">'+t.license+'</a>':t.license)+'</p>').join(''))
@@ -34,7 +34,7 @@ function settings(page='audio'){
  let content
  if(page==='audio')content='<div class="options">'+option('게임 소리',sound.battleSoundEnabled()?'켜짐':'꺼짐',()=>sound.setBattleSound(!sound.battleSoundEnabled()))+'</div><div class="volumes">'+volume('효과음',sound.battleSoundVolume(),'effects')+volume('배경음',sound.chapterMusicVolume(),'music')+'</div>'
  else if(page==='effects')content='<div class="options">'+option('전투 속도',speeds[speed],()=>{speed=nextSpeed(speed)})+option('시각 효과',({auto:'자동',economy:'절약',rich:'고화질'})[quality],()=>setBattleFxQuality(({auto:'economy',economy:'rich',rich:'auto'})[quality]))+'</div>'
- else content='<div class="wr-setting-grid">'+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit')+'</div>'
+ else content='<div class="wr-setting-grid">'+btn('가로 전체화면 전환',async()=>notify(await toggleLandscape()))+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit')+'</div>'
  show('<h2>설정</h2>'+tabBar+'<section class="wr-main-settings-content">'+content+'</section>','settings wr-tabbed-settings')
  modal.querySelectorAll('.wr-setting-tab').forEach((b,i)=>{b.dataset.settingsTab=tabs[i][0];b.setAttribute('aria-pressed',String(tabs[i][0]===page))})
  modal.querySelectorAll('input[data-channel]').forEach(input=>input.oninput=()=>{
@@ -136,13 +136,11 @@ function screenToggle(){
  if(!document.fullscreenEnabled&&!document.fullscreenElement)return ''
  const isFull=!!document.fullscreenElement
  return btn(icon(isFull?'shrink':'full')+'<span>'+(isFull?'전체 화면 종료':'전체 화면')+'</span>',async()=>{
-  try{
-   if(document.fullscreenElement)await document.exitFullscreen()
-   else await document.documentElement.requestFullscreen()
-  }catch{notify('이 브라우저에서는 전체 화면 전환이 제한돼요.')}
+  notify(await toggleLandscape())
  },'screen-toggle')
 }
 document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement){try{window.screen.orientation.unlock()}catch{}}
  const b=app.querySelector('.screen-toggle')
  if(b){
   const full=!!document.fullscreenElement
@@ -230,7 +228,7 @@ function readCard(id){
  releaseReader=mountRewardFace(modal.querySelector('.reward-reader-face'),id)
 }
 function readRewardPack(index){
- const ids=r.offer[index]
+ const ids=costOrder(r.offer[index]).map(entry=>entry.id)
  show('<h2>'+rewardPackName(r,index)+'</h2><div class="pack-faces">'+
   ids.map(()=>'<div class="pack-face"></div>').join('')+'</div>','pack-reader')
  const mounts=[]
@@ -240,11 +238,11 @@ function readRewardPack(index){
 function shop(){
  const {stock,sold,removed}=r.shop
  const service=()=>{
-  show('<h2>제거할 카드 선택</h2><p>카드 한 장을 덱에서 빼면 '+economy.remove+'골드를 지불해요.</p><div class="grid">'+r.deck.map((id,i)=>
+  show('<h2>제거할 카드 선택</h2><p>카드 한 장을 덱에서 빼면 '+economy.remove+'골드를 지불해요.</p><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
    btn(tile(id),()=>confirmDo(displayCardName(g.card(id))+' 한 장을 제거할까요?',()=>{removeAtShop(r,i);commit()},economy.remove+'골드로 제거'),'card')).join('')+'</div>','shop-removal')
  }
  return '<div class="stage-head"><div><small>모험 상점</small><h1>길목 상점</h1></div>'+btn('상점 떠나기',()=>{leaveShop(r);commit()},'exit-shop')+'</div>'+
-  '<section class="shop-shelf" aria-label="판매 카드">'+stock.map((id,i)=>{
+  '<section class="shop-shelf" aria-label="판매 카드">'+costOrder(stock).map(({id,index:i})=>{
    const price=economy.prices[i],gone=sold.includes(id),full=r.deck.length>=36
    const reason=gone?'판매 완료':full?'덱 가득 참':r.gold<price?'골드 부족':'구입'
    return '<article class="shop-item">'+btn(rewardCard(id),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')+
@@ -264,8 +262,9 @@ function loot(){
     else{g.take(r,k);commit()}
    }
    const total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
-   return '<article class="reward-pack"><h2>'+rewardPackName(r,k)+' · 합 '+total+'</h2><div class="offer-cards">'+
-    ids.map(id=>btn(rewardCard(id),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
+   const strength={strong:'높음',medium:'중간',none:'낮음'}[r.rewardDetail?.slots?.[k]?.kind]
+   return '<article class="reward-pack"><h2><span>'+rewardPackName(r,k)+'</span><small> · '+(strength?'연계도 '+strength+' · ':'')+'합 '+total+'</small></h2><div class="offer-cards">'+
+    costOrder(ids).map(({id})=>btn(rewardCard(id),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
     '<div class="pack-actions">'+btn('3장 펼쳐보기',()=>readRewardPack(k),'inspect-pack','aria-haspopup="dialog"')+
     btn('이 묶음 받기',claim,'gold claim-pack')+'</div></article>'
   }).join('')+'</section>'
@@ -276,10 +275,10 @@ function edit(over=false){
  function choose(i){
   if(over){if(selected.length<n||selected.includes(i))toggle(i);return}
   const swap=g.options(r,i)
-  show('<h2>'+cardNameplate(g.card(r.deck[i]))+'</h2>'+btn('한 장 제거',r.deck.length>12?()=>{g.camp(r,i);commit()}:null,'gold')+(swap.length?'<h3>또는 한 장과 교체</h3><div class="grid">'+swap.map(x=>btn(tile(x),()=>{g.camp(r,i,x);commit()},'card')).join('')+'</div>':''))
+  show('<h2>'+cardNameplate(g.card(r.deck[i]))+'</h2>'+btn('한 장 제거',r.deck.length>12?()=>{g.camp(r,i);commit()}:null,'gold')+(swap.length?'<h3>또는 한 장과 교체</h3><div class="grid">'+costOrder(swap).map(({id:x})=>btn(tile(x),()=>{g.camp(r,i,x);commit()},'card')).join('')+'</div>':''))
  }
- return title(r.deck.length+' / 36장',over?'기존 카드 '+n+'장 교체':(r.stageMap===1||r.step%4===3)?'제거 또는 교체':'덱 정비',over?'받을 카드　'+r.offer[group].map(x=>displayCardName(g.card(x))).join(' · '):'기존 카드 한 장을 고르세요. 방금 받은 카드는 보호됩니다.')+
- '<div class="center sticky">'+(over?btn('선택 취소',()=>{group=-1;selected=[];render()})+btn(selected.length+' / '+n+' 교체 확정',selected.length===n?()=>{g.take(r,group,selected);commit()}:null,'gold'):btn('그대로 출발',()=>{g.camp(r);commit()},'gold'))+'</div><div class="grid">'+r.deck.map((x,i)=>btn(tile(x),i>=r.deck.length-r.protect?null:()=>choose(i),'card '+(selected.includes(i)?'picked':''))).join('')+'</div>'
+ return title(r.deck.length+' / 36장',over?'기존 카드 '+n+'장 교체':(r.stageMap===1||r.step%4===3)?'제거 또는 교체':'덱 정비',over?'받을 카드　'+costOrder(r.offer[group]).map(({id})=>displayCardName(g.card(id))).join(' · '):'기존 카드 한 장을 고르세요. 방금 받은 카드는 보호됩니다.')+
+ '<div class="center sticky">'+(over?btn('선택 취소',()=>{group=-1;selected=[];render()})+btn(selected.length+' / '+n+' 교체 확정',selected.length===n?()=>{g.take(r,group,selected);commit()}:null,'gold'):btn('그대로 출발',()=>{g.camp(r);commit()},'gold'))+'</div><div class="grid">'+costOrder(r.deck).map(({id:x,index:i})=>btn(tile(x),i>=r.deck.length-r.protect?null:()=>choose(i),'card '+(selected.includes(i)?'picked':''))).join('')+'</div>'
 }
 const paint=id=>'paint'+(ids[id]??ids['power-mage'])
 const picture=(id,cls='')=>`<span aria-hidden="true" class="paint ${paint(id)} ${cls}"></span>`
