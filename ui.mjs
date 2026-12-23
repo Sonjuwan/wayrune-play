@@ -4,7 +4,7 @@ import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {deckList,cardFacts,rewardCard} from './cards-view.mjs'
+import {deckList,rewardCard} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
 import {protectGameTouches} from './battle-screen.mjs'
 protectGameTouches(document)
@@ -12,7 +12,8 @@ function credits(){
  show('<h2>전투 음악</h2>'+chapterSoundtrack.map((t,i)=>'<p><b>'+g.enemies[i].name+' · '+t.title+'</b><br>'+t.artist+' · <a href="'+t.source+'" target="_blank" rel="noopener">출처</a><br>'+(t.credit||'')+' '+(t.licenseUrl?'<a href="'+t.licenseUrl+'" target="_blank" rel="noopener">'+t.license+'</a>':t.license)+'</p>').join(''))
 }
 import * as sound from './battle-sound.mjs'
-import {mountDuel} from './duel.mjs'
+import {mountDuel,mountRewardFace} from './duel.mjs'
+import {rewardPreviews} from './reward-preview.mjs'
 import {battleFxQuality,setBattleFxQuality} from './battle-fx-quality.mjs'
 let speed='fast'
 try{const v=localStorage.getItem('wayrune.speed');if(Object.hasOwn(speeds,v))speed=v}catch{}
@@ -45,6 +46,9 @@ import * as g from './game.mjs'
 import {getHeroPower} from './hero-powers.mjs'
 import {concepts,rules} from './offers.mjs'
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),key='wayrune.adventure.040'
+const previews=rewardPreviews(app,mountRewardFace)
+let releaseReader
+function clearReader(){releaseReader?.();releaseReader=null}
 let r=null,actions=[],selected=[],group=-1,toast,storage=true
 let screen='home',unreadable=false,lastStored=null
 function loadRun(){
@@ -62,16 +66,17 @@ function store(){
  if(!r)return
  try{const raw=g.save(r);localStorage.setItem(key,raw);lastStored=raw;storage=true;unreadable=false}catch{storage=false}
 }
-function btn(label,fn,cls=''){return '<button class="'+cls+'" '+(fn?'data-n="'+(actions.push(fn)-1)+'"':'disabled')+'>'+label+'</button>'}
+function btn(label,fn,cls='',attrs=''){return '<button class="'+cls+'" '+attrs+' '+(fn?'data-n="'+(actions.push(fn)-1)+'"':'disabled')+'>'+label+'</button>'}
 let modalStart=0
 function show(html,kind=''){
+ previews.hide();clearReader()
  modal.className='sheet '+kind
  modal.innerHTML='<div class="sheet-scroll">'+html+'</div>'+btn(icon('close')+'<span>닫기</span>',()=>modal.close(),'dismiss')
  modal.setAttribute('aria-label',modal.querySelector('h2')?.textContent||'게임 정보')
  if(!modal.open)modal.showModal()
  modal.querySelector('.dismiss').focus({preventScroll:true})
 }
-modal.addEventListener('close',()=>{if(!modal.open){modal.replaceChildren();actions.length=Math.min(modalStart,actions.length)}})
+modal.addEventListener('close',()=>{if(!modal.open){clearReader();modal.replaceChildren();actions.length=Math.min(modalStart,actions.length)}})
 function confirmDo(msg,fn,label='확인'){
  show('<h2>'+msg+'</h2><div class="center">'+btn('취소',()=>modal.close())+btn(label,fn,'gold')+'</div>','question')
 }
@@ -93,7 +98,7 @@ const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 한 번 누르면 전체 효과가 표시됩니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next){
  modal.close()
  screen=next
@@ -225,7 +230,11 @@ function loot(){
  const strength={strong:'강한 연계',medium:'약한 연계',none:'무연계'}
  return '<div class="stage-head"><div><small>'+r.step+'전 '+result()+' · 한 묶음 3장</small><h1>카드 묶음 선택</h1></div>'+
   btn('보상 건너뛰기',skip,'skip-loot')+'</div><section class="bundle-offers" aria-label="보상 묶음">'+r.offer.map((ids,k)=>{
-   const inspect=id=>show('<h2>'+displayCardName(g.card(id))+'</h2>'+cardFacts(id),'card-reader')
+   const inspect=id=>{
+    show('<div class="reward-reader-face"></div>','reward-reader')
+    modal.setAttribute('aria-label',displayCardName(g.card(id))+' 확대 카드')
+    releaseReader=mountRewardFace(modal.querySelector('.reward-reader-face'),id)
+   }
    const claim=()=>{
     if(r.page!=='loot')return
     if(r.deck.length>33){group=k;selected=[];render();window.scrollTo(0,0)}
@@ -235,7 +244,7 @@ function loot(){
    const label=slot && Object.hasOwn(strength,slot.kind) ? strength[slot.kind] : labels[k]
    const theme=slot?.kind==='none' ? (slot.type==='concept' && Object.hasOwn(concepts,slot.concept)?concepts[slot.concept]:'일반형') : ''
    return '<article class="reward-pack"><h2>'+label+(theme?' · '+theme:'')+' · 합 '+total+'</h2><div class="offer-cards">'+
-    ids.map(id=>btn(rewardCard(id),()=>inspect(id),'offer-card')).join('')+'</div>'+
+    ids.map(id=>btn(rewardCard(id),()=>inspect(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
     btn('이 묶음 받기',claim,'gold claim-pack')+'</article>'
   }).join('')+'</section>'
 }
@@ -257,7 +266,7 @@ function over(){return title('여정 종료　 /　 '+g.names[r.hero],r.page==='
 let freshBattle=false
 function commit(){modal.close();selected=[];group=-1;store();render();window.scrollTo(0,0)}
 function render(){
- actions=[]
+ previews.hide();actions=[]
  const playing=screen==='run'&&r?.page==='battle'
  scoreFor(playing?g.enemies.findIndex(e=>e.id===r.id)+1:0)
  if(playing){

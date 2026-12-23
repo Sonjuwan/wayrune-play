@@ -316,3 +316,12 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
  #root .battle-settings-dialog .wr-settings-pages .battle-setting-group>small{font-size:10px;line-height:1.2}
  #root .battle-settings-dialog .wr-settings-pages .wr-setting-grid button{min-height:30px}
 }
+
+/* Reward inspection uses the same framed card as the battle hand. */
+.reward-float,.reward-reader-face{width:min(290px,78vw,57dvh);aspect-ratio:0.72;position:relative}
+.reward-float{position:fixed;z-index:990;pointer-events:none;user-select:none}
+.offer-card{-webkit-touch-callout:none;user-select:none;touch-action:pan-y pinch-zoom}
+#modal.reward-reader{width:auto;max-width:96vw;max-height:98dvh;padding:0;border:0;background:transparent;overflow:visible;box-shadow:none}
+#modal.reward-reader .sheet-scroll{padding:0;margin:0;overflow:visible}
+#modal.reward-reader .dismiss{position:absolute;left:50%;right:auto;top:calc(100% + 3px);bottom:auto;transform:translateX(-50%);min-height:30px;white-space:nowrap}
+#modal.reward-reader .reward-reader-face{width:min(305px,78vw,51dvh)}

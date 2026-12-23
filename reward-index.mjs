@@ -51,8 +51,15 @@ export function model(hero, { preferConcept = true, allowStrongPair = false } = 
   const connected = new Map(pool.map(c => [c, new Set()]))
   const providers = new Map(), strong = new Map(), medium = new Map()
   for (const c of pool) for (const tag of c.gives) add(providers, tag, c)
-  for (const a of pool) for (const b of pool) {
-    if (links(a,b).length) { connected.get(a).add(b); connected.get(b).add(a) }
+  // Preserve pool order in each adjacency set for seeded rewards.
+  const consumers=new Map(), order=new Map(pool.map((card,i)=>[card,i]))
+  for (const card of pool) for (const tag of card.uses) add(consumers,tag,card)
+  for (const a of pool) {
+    const targets=new Set(a.gives.flatMap(tag=>consumers.get(tag)??[]))
+    targets.delete(a)
+    for (const b of [...targets].sort((x,y)=>order.get(x)-order.get(y))) {
+      connected.get(a).add(b); connected.get(b).add(a)
+    }
   }
   // Strong: two independent suppliers for one payoff. A single expendable
   // body claimed by two consumers cannot qualify as the sole strong link.
@@ -69,9 +76,14 @@ export function model(hero, { preferConcept = true, allowStrongPair = false } = 
   for (const a of pool) for (const b of connected.get(a)) {
     if (a.id >= b.id) continue
     const restTier = 4 - a.tier - b.tier
-    const thirds = (tiers.get(restTier) ?? []).filter(c =>
-      c !== a && c !== b && !connected.get(a).has(c) && !connected.get(b).has(c))
-    if (!thirds.length) continue
+    const candidates = tiers.get(restTier)
+    if (!candidates) continue
+    const neighborsA=connected.get(a), neighborsB=connected.get(b)
+    const unrelated=c=>c!==a && c!==b && !neighborsA.has(c) && !neighborsB.has(c)
+    if (!candidates.some(unrelated)) continue
+    // A screen uses only a handful of these pairs. Materialize that list on demand.
+    let cached
+    const thirds=()=>cached ??= candidates.filter(unrelated)
     for (const tag of new Set([...links(a,b), ...links(b,a)]))
       byPeakAndTag(medium, Math.max(a.tier,b.tier,restTier), tag, {a,b,thirds})
   }
@@ -140,7 +152,7 @@ export function model(hero, { preferConcept = true, allowStrongPair = false } = 
       const alt=pick(pivot.length ? pivot : alternatives,rand)
       const {a,b,thirds} = pick(bs.get(alt),rand)
       if (A.includes(a) || A.includes(b)) continue
-      const free = thirds.filter(c => !A.includes(c))
+      const free = thirds().filter(c => !A.includes(c))
       if (!free.length) continue
       const B=[a,b,pick(free,rand)]
       const result=weakGroup(index,peakC,new Set([...A,...B]),rand)
@@ -178,7 +190,7 @@ export function model(hero, { preferConcept = true, allowStrongPair = false } = 
         const tag = pick(pivot.length ? pivot : available,rand)
         const {a,b,thirds} = pick(tags.get(tag),rand)
         if (used.has(a) || used.has(b)) return
-        const free = thirds.filter(c => !used.has(c))
+        const free = thirds().filter(c => !used.has(c))
         if (free.length) return {group:[a,b,pick(free,rand)],tag}
         return
       }
