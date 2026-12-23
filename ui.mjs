@@ -4,7 +4,7 @@ import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {deckList,rewardCard} from './cards-view.mjs'
+import {deckList,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
 import {protectGameTouches} from './battle-screen.mjs'
 protectGameTouches(document)
@@ -44,7 +44,7 @@ function settings(page='audio'){
 import {ids} from './art.mjs'
 import * as g from './game.mjs'
 import {getHeroPower} from './hero-powers.mjs'
-import {concepts,rules} from './offers.mjs'
+import {rules} from './offers.mjs'
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),key='wayrune.adventure.040'
 const previews=rewardPreviews(app,mountRewardFace)
 let releaseReader
@@ -226,8 +226,6 @@ function map(){
 function loot(){
  if(group>=0)return edit(true)
  const skip=()=>confirmDo('이번 보상을 건너뛸까요?',()=>{g.take(r,-1);commit()})
- const labels=['테마 묶음','연계 강화','자유 조합']
- const strength={strong:'강한 연계',medium:'약한 연계',none:'무연계'}
  return '<div class="stage-head"><div><small>'+r.step+'전 '+result()+' · 한 묶음 3장</small><h1>카드 묶음 선택</h1></div>'+
   btn('보상 건너뛰기',skip,'skip-loot')+'</div><section class="bundle-offers" aria-label="보상 묶음">'+r.offer.map((ids,k)=>{
    const inspect=id=>{
@@ -240,10 +238,8 @@ function loot(){
     if(r.deck.length>33){group=k;selected=[];render();window.scrollTo(0,0)}
     else{g.take(r,k);commit()}
    }
-   const slot=r.rewardDetail?.slots?.[k],total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
-   const label=slot && Object.hasOwn(strength,slot.kind) ? strength[slot.kind] : labels[k]
-   const theme=slot?.kind==='none' ? (slot.type==='concept' && Object.hasOwn(concepts,slot.concept)?concepts[slot.concept]:'일반형') : ''
-   return '<article class="reward-pack"><h2>'+label+(theme?' · '+theme:'')+' · 합 '+total+'</h2><div class="offer-cards">'+
+   const total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
+   return '<article class="reward-pack"><h2>'+rewardPackName(r,k)+' · 합 '+total+'</h2><div class="offer-cards">'+
     ids.map(id=>btn(rewardCard(id),()=>inspect(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
     btn('이 묶음 받기',claim,'gold claim-pack')+'</article>'
   }).join('')+'</section>'

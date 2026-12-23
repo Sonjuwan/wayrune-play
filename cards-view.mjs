@@ -1,5 +1,6 @@
 import {byId,card,names} from './game.mjs'
 import {ids as artwork} from './art.mjs'
+import {concepts,links} from './offers.mjs'
 import {displayCardName} from './display.mjs'
 
 const types={minion:'하수인',spell:'주문',weapon:'무기',secret:'비밀',coin:'동전'}
@@ -16,6 +17,39 @@ export function cardFacts(id){
  if(c.attack!=null)parts.push('공격력 '+c.attack,(c.health!=null?'생명력 '+c.health:'내구도 '+c.durability))
  return '<div class="card-facts"><span class="paint detail-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
   '<div><p class="card-meta">'+tierMark(meta.tier)+' '+parts.join(' · ')+'</p><p class="card-effect">'+html(effect(c))+'</p></div></div>'
+}
+
+// Keys are the generator's actual supplier/payoff relations. Only display catalog text.
+const synergyNames={
+ 방어도:'방어도 활용', 신병:'신병 지원', 할인:'카드 비용 감소', 가속:'마나 가속', 저비용:'저비용 카드 활용',
+ 공격강화:'공격력 강화', 체력강화:'생명력 강화', 다수전개:'하수인 다수 전개', 아군피해:'아군 피해 활용',
+ 보호막:'천상의 보호막', 즉시공격:'즉시 공격', 주문할인:'주문 비용 감소', 피해주문:'피해 주문',
+ 과부하할인:'과부하 카드 할인', 죽음효과:'죽음의 메아리 활용', 대형하수인:'대형 하수인',
+ 하수인회복:'하수인 치유', 희생재료:'하수인 희생', 영웅회복:'영웅 치유', 고체력:'높은 생명력 활용',
+ 영웅공격:'영웅 공격', 보충:'손패 보충', 고공격:'높은 공격력 활용', 위치조정:'하수인 배치',
+ 적부상:'피해 입은 적 공략', 자해:'자해 활용', 고비용:'고비용 카드 활용', 소형하수인:'소형 하수인',
+ 추가수정:'추가 마나 수정', 돌진대상:'돌진 부여', 광역피해:'광역 피해', 해적하수인:'해적 하수인',
+ 대형용:'대형 용족', 연계:'연계 카드 활용', 강화주문:'강화 주문', 소형야수:'소형 야수',
+ 중형주문:'중간 비용 주문', 큰주문:'고비용 주문', 막타:'마무리 피해',
+}
+function conceptName(type,concept){
+ if(type!=='concept'||!Object.hasOwn(concepts,concept))return '혼합 묶음'
+ if(concept==='untargetableBySpells')return '주문·능력 지정 불가'
+ if(concept==='spellResponse')return concepts[concept]
+ return concepts[concept]+' 하수인'
+}
+
+export function rewardPackName(run,index){
+ const detail=run.rewardDetail,slot=detail?.slots?.[index]
+ if(slot?.kind==='none')return conceptName(slot.type,slot.concept)
+ // Before independent slots, C was the mixed pack and B started with its linked pair.
+ if(!slot&&index===2)return conceptName(detail?.type,detail?.concept)
+ const group=run.offer[index].map(id=>byId.get(id))
+ const [a,b]=group
+ const tag=slot ? slot.tag : index===0 ? run.tag : detail?.alt??links(a,b)[0]
+ if(Object.hasOwn(synergyNames,tag))return synergyNames[tag]
+ // Short tags such as 야수 or 무기 already read naturally. Check them against the cards.
+ return tag&&group.some(c=>c.gives.includes(tag))&&group.some(c=>c.uses.includes(tag)) ? html(tag)+' 연계' : '카드 묶음'
 }
 
 export function rewardCard(id){
