@@ -17,7 +17,7 @@ import * as sound from './battle-sound.mjs'
 import {mountDuel,mountRewardFace} from './duel.mjs'
 import {rewardPreviews} from './reward-preview.mjs'
 import {battleFxQuality,setBattleFxQuality} from './battle-fx-quality.mjs'
-let speed='fast'
+let speed='normal'
 try{const v=localStorage.getItem('wayrune.speed');if(Object.hasOwn(speeds,v))speed=v}catch{}
 for(const type of ['pointerdown','click','keydown'])document.addEventListener(type,sound.unlockBattleSound,true)
 function wakeAudio(){if(!document.hidden)sound.unlockBattleSound()}

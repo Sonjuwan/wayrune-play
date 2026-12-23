@@ -8,7 +8,7 @@ export function accepted(s,a,trace){
  const {events,presentation}=trace.finish(trace.result)
  return describeAcceptedAction(s,trace.result,a.type==='concede'?0:s.activePlayer,a,events,presentationForSeat(presentation,0))
 }
-export function plan(s,a,trace,speed='fast'){
+export function plan(s,a,trace,speed='normal'){
  const end=trace.result,animation=accepted(s,a,trace)
  const room=x=>({seat:0,code:'adventure',mode:'bot',animationSpeed:speed,state:getPlayerView(x,0)})
  const before=room(s),after=room(end)
