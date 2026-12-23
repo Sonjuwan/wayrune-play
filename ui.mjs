@@ -1,5 +1,5 @@
 import {economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
-import {journeyMap,roomDetails} from './journey-view.mjs'
+import {journeyMap,roomDetails,stageOverview} from './journey-view.mjs'
 import {installation,guide,gameURL} from './install.mjs'
 import {mainMenu,classMenu,updates,icon,ended,version} from './menu.mjs'
 import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
@@ -222,7 +222,7 @@ function map(){
   commit()
   if(n.type==='supply')notify('보급소에서 '+economy.supply+'골드를 받았어요.')
  }
- return journeyMap(r,{btn,inspect:(n,can,status)=>show(roomDetails(r,n,can,status,{btn,enter}),'route-sheet')})
+ return journeyMap(r,{btn,overview:()=>show(stageOverview(r),'stage-overview'),inspect:(n,can,status)=>show(roomDetails(r,n,can,status,{btn,enter}),'route-sheet')})
 }
 function readCard(id){
  show('<div class="reward-reader-face"></div>','reward-reader')

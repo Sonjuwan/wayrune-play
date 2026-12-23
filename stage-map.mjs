@@ -48,7 +48,7 @@ function enemyPool(node) {
   return node.depth <= 11 ? middle : late
 }
 
-function assignOpponents(rows, rng) {
+export function assignOpponents(rows, rng) {
   const nodes = rows.flat()
   const parents = new Map(nodes.map(node => [node.id, []]))
   for (const node of nodes) {

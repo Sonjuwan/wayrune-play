@@ -1,6 +1,7 @@
 import {byId,cards,random} from './offers.mjs'
 import {regionChart,topologyKey} from './route-map.mjs'
 import {generateStage} from './stage-map.mjs'
+import {branchingStage,openingRoads} from './branching-stage.mjs'
 export {regionChart}
 import {enemies} from './data.mjs'
 
@@ -35,15 +36,23 @@ function classicChart(seed,region){
 }
 const chartIn=(r,region)=>region<r.mapFrom?classicChart(r.seed,region):regionChart(r.seed,region)
 const stageCache=new Map()
-function stageChart(seed){
- if(stageCache.has(seed))return stageCache.get(seed)
- const nodes=generateStage(seed,random)
+function stageChart(seed,edition){
+ const key=seed+'/'+(edition??1)
+ if(stageCache.has(key))return stageCache.get(key)
+ const broad=edition===2
+ const nodes=broad?branchingStage(seed,random):generateStage(seed,random)
+ const origins=broad?openingRoads(nodes):null
  const widths=new Map()
  for(const node of nodes)widths.set(node.depth,node.lane+1)
  const chart=nodes.map(node=>{
   const width=widths.get(node.depth)
   const room={id:node.id,type:node.foe?'battle':node.kind,rank:node.depth-1,
    lane:width===1?.5:node.lane/(width-1),next:node.next}
+  if(broad){
+   room.lane=node.position
+   room.origin=origins.get(node.id)
+   if(node.bend)room.via={[node.next[0]]:node.bend}
+  }
   if(node.foe)room.encounter=node.foe
   return room
  })
@@ -51,21 +60,21 @@ function stageChart(seed){
  const rooms=new Map(chart.map(n=>[n.id,n]))
  for(const node of chart)for(const id of node.next){
   const dest=rooms.get(id)
-  if(dest.rank===node.rank+2){
+  if(!broad&&dest.rank===node.rank+2){
    const side=(node.lane===.5?dest.lane:node.lane)<.5?-.18:1.18
    ;(node.via??={})[id]={rank:node.rank+1,lane:side}
   }
  }
  if(stageCache.size>=8)stageCache.delete(stageCache.keys().next().value)
- stageCache.set(seed,chart)
+ stageCache.set(key,chart)
  return chart
 }
-export const chartFor=r=>r.stageMap===1?stageChart(r.seed):chartIn(r,regionOf(r.step))
+export const chartFor=r=>r.stageMap===1?stageChart(r.seed,r.roadEdition):chartIn(r,regionOf(r.step))
 export function stageSeed(seed,previous){
- if(previous?.stageMap!==1)return seed
+ if(previous?.roadEdition!==2)return seed
  const signature=chart=>chart.map(n=>n.next.join(',')).join('|')
- const last=signature(stageChart(previous.seed))
- while(signature(stageChart(seed))===last)seed=(seed+0x9e3779b9)>>>0
+ const last=signature(stageChart(previous.seed,2))
+ while(signature(stageChart(seed,2))===last)seed=(seed+0x9e3779b9)>>>0
  return seed
 }
 export function newAdventureSeed(seed,previous){
@@ -132,6 +141,7 @@ export function validJourney(r){
  if(!Number.isInteger(r.step)||r.step<1||r.step>12)return false
  if(!Number.isInteger(r.mapFrom)||r.mapFrom<1||r.mapFrom>4)return false
  if(r.stageMap!=null&&r.stageMap!==1)return false
+ if(r.roadEdition!=null&&(r.stageMap!==1||r.roadEdition!==2))return false
  const staged=r.stageMap===1
  const atlas=staged?chartFor(r):[1,2,3].flatMap(i=>chartIn(r,i))
  const rooms=new Map(atlas.map(n=>[n.id,n]))
