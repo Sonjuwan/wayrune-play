@@ -92,7 +92,7 @@ const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 손패 버튼을 다시 누르면 접힙니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>카드를 누르면 상세 정보를 봅니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>카드를 누르면 상세 정보를 봅니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next){
  modal.close()
  screen=next
@@ -210,9 +210,11 @@ function map(){
    const chance=100-rules.weights[region+e.type][0]
    const reward=r.step===12?'승리 시 모험 완주':'묶음당 2단계 이상 <b>'+chance+'%</b>'
    const strategy=()=>show('<h2>'+e.name+'</h2><p>'+e.plan+'</p><h3>대응</h3><p>'+e.counter+'</p>','route-sheet')
+   // Summarize the approved encounter data, not a separate set of rules.
+   const trait=e.type==='정예'?e.plan.split('. ').slice(1).join('. '):e.plan.split('. ')[0]
    return '<article class="route-card"><small>'+e.type+' · '+e.hero+'</small><h2>'+e.name+'</h2>'+
     '<div class="route-stats"><span>체력 <b>'+e.hp+'</b></span><span>덱 <b>'+e.deck.length+'장</b></span></div>'+
-    '<p class="route-reward">'+reward+'</p><div class="route-actions">'+btn('공략 보기',strategy,'route-guide')+
+    '<p class="route-reward">'+reward+'</p><p class="route-trait" data-elite="'+(e.type==='정예')+'"><b>'+(e.type==='정예'?'특수 기믹':'전투 특성')+'</b> '+trait+'</p><div class="route-actions">'+btn('공략 보기',strategy,'route-guide')+
     btn(r.retry?'다시 도전':e.type+'전 시작',()=>{g.start(r,e.id);freshBattle=true;commit()},'gold')+'</div></article>'
   }).join('')+'</section>'
 }

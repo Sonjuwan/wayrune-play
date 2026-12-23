@@ -179,3 +179,18 @@ html[data-wr-input="touch"] #root .classic-table [draggable]{-webkit-user-drag:n
 .update-file .update-download {padding:8px 16px;border-radius:8px;background:#f2ce8b;color:#362410;font-weight:700;text-decoration:none}
 .update-file .file-status:empty {display:none}
 body.in-duel>#notice:not(:empty) {display:block!important;position:fixed;z-index:9999;bottom:12px;left:50%;transform:translateX(-50%);background:#12313c;color:#ffe4b5;border:1px solid #c7a068;border-radius:8px;padding:7px 14px;pointer-events:none}
+
+/* D110: show the encounter behavior before choosing a route. */
+.route-card{grid-template-rows:auto auto auto auto 1fr auto}
+.route-card .route-trait{margin:0;min-width:0;font:500 .86rem/1.35 system-ui;color:#f1ddb6;overflow-wrap:anywhere;word-break:keep-all}
+.route-trait b{color:#ffe5a6;margin-right:.25em}
+.route-trait[data-elite=true] b{color:#ffb99c}
+.route-card .route-actions{align-self:end}
+@media(orientation:landscape) and (max-height:540px){
+ .route-card .route-trait{font-size:clamp(10px,2.7dvh,13px);line-height:1.2}
+}
+@media(orientation:landscape) and (max-height:320px){
+ .route-card{grid-template-rows:auto auto auto auto auto;gap:2px}
+ .route-card .route-trait{grid-column:1/-1}
+ .route-card .route-actions button{min-height:36px}
+}
