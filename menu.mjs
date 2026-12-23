@@ -1,0 +1,49 @@
+// This screen is deliberately independent of the saved encounter state.
+export const version='0.16.1'
+const icons={
+ install:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+ gear:'<path d="M10 2h4l.6 2.8 2 .9 2.4-1.4 2.7 3-1.6 2.3.7 1.8 2.2.6v3.5l-2.9.5-.9 1.9 1.3 2.1-3 2.4-2.1-1.6-2 .5-.5 2.7H9.6l-.8-2.7-2-.8-2.2 1.1-2.4-2.9 1.6-2.2-.6-1.9L.9 13V9.7l2.7-.6 1-1.9-1.3-2 3-2.5L8.6 4z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3.6"/>',
+ scroll:'<path d="M6 17V5a3 3 0 0 1 3-3h10a3 3 0 0 0-3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-2h10v2a2.6 2.6 0 0 0 2 2.8M19 2a3 3 0 0 1 3 3v2h-6M9 8h4M9 12h4"/>',
+ book:'<path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M6 8l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"/>',
+ full:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
+ shrink:'<path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/>',
+ close:'<path d="M5 5l14 14M19 5 5 19"/>',
+ home:'<path d="M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9"/>'
+}
+export const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg>'
+const crest=`<svg aria-hidden="true" class="crest" viewBox="0 0 204 86" fill="none" stroke="currentColor" stroke-linejoin="round">
+ <defs><linearGradient id="leaf" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#fff2c3"/><stop offset=".54" stop-color="#f4bc62"/><stop offset="1" stop-color="#a95c20"/></linearGradient>
+ <g id="quill" fill="url(#leaf)" stroke="none"><path d="M79 59Q43 55 16 21q12 7 31 9l10 10-17-5q16 15 39 24M69 42 60 26 32 15l20 3L21 4l34 7 17 16zM69 57Q48 59 29 45l13 3L24 36q14 7 23 9zm6 7-22 2-14-10 16 5z"/><path d="M80 66Q56 57 53 47q11 9 27 19" /></g></defs>
+ <use href="#quill"/><use href="#quill" transform="translate(204) scale(-1 1)"/>
+ <circle cx="102" cy="42" r="32"/><circle cx="102" cy="42" r="28" stroke-dasharray="1 3"/>
+ <path d="M102 1 80 42l22 40 22-40z" fill="#14252b" stroke-width="2"/><path d="M102 10 85 43l10 3 7 22 7-22 10-3z" fill="url(#leaf)" stroke="none"/>
+ <path d="m102 25-9 16 9-5 9 5zM98 44l4-3 4 3-4 12z" fill="#473321" stroke="none"/>
+ <path d="M74 43h-9m74 0h-9m-67 0-4-3-4 3 4 3zm78 0 4-3 4 3-4 3z" fill="currentColor"/>
+</svg>`
+const changes=[
+ [version,'손패 터치와 겹침',['손패는 오른쪽 카드가 위에 놓입니다. 카드를 길게 누르면 확대되고 손을 떼면 닫힙니다.','지도와 게임 설명을 터치할 때 글자가 선택되는 현상을 수정했어요.']],
+ ['0.16.0','게임 안에서 업데이트',['메인 메뉴나 전투 설정에서 배포 버전을 확인하고 업데이트할 수 있어요. 새 버전을 받으면 저장한 모험을 이어갈 수 있어요.']],
+ ['0.15.0','모바일 전투 결과와 카드 선택',['전투 결과와 보상 버튼을 가로·세로 화면에 맞췄어요. 전투와 모험 기록은 같은 턴 수를 표시해요.','보상 카드를 눌러 효과를 읽고, 이 묶음 받기로 세 장을 획득하세요. 상대의 체력과 보상 확률을 비교하고 모험 덱을 마나순으로 볼 수 있어요.']],
+ ['0.14.0','크롬 앱 설치',['메인 메뉴의 앱 설치를 눌러 웨이룬을 설치할 수 있어요. 앱 아이콘으로 실행하면 독립된 창에서 모험을 이어갈 수 있어요.']],
+ ['0.13.0','메인 메뉴와 직업 선택',['모험 시작을 누르면 아홉 직업과 영웅 능력을 한눈에 볼 수 있어요.','저장한 모험은 메인 메뉴에서 이어갈 수 있어요. 설정, 게임 업데이트와 도움말도 이곳에 모았어요.']],
+ ['0.12.0','전투 상세 보기',['확대 카드와 도움말이 생명력과 마나, 안내 말풍선을 피해 표시돼요. 하수인의 원래 능력치와 현재 상태를 비교할 수 있어요.']],
+ ['0.11.0','카드 조작과 전투 기록',['손패를 펼쳐 카드를 살펴보면 사용할 마나가 강조돼요. 전투 기록에서 이전 행동을 확인할 수 있어요.']]
+]
+export const updates=(controls='')=>'<h2>게임 업데이트</h2>'+controls+changes.slice(0,3).map(([v,title,lines])=>'<section class="release"><h3><span>v'+v+'</span>'+title+'</h3>'+lines.map(t=>'<p>'+t+'</p>').join('')+'</section>').join('')
+export const ended=r=>r?.page==='won'||r?.page==='lost'
+export function mainMenu({btn,run,names,pick,resume,settings,news,help}){
+ const status=run?names[run.hero]+' · '+run.step+'번째 전투 · '+(ended(run)?(run.page==='won'?'완주':'종료'):'라이프 '+run.lives):''
+ return '<section class="landing" aria-label="메인 메뉴"><div class="mast">'+crest+
+ '<h1>웨이룬 <span>어드벤처</span></h1></div>'+
+ '<div class="launch">'+(run?btn('<strong>'+(ended(run)?'모험 결과':'이어하기')+'</strong><small>'+status+'</small>',resume,'emboss primary saved'):'')+
+ btn('<strong>모험 시작</strong>',pick,'emboss '+(run?'secondary':'primary'))+'</div>'+
+ '<nav class="utilities" aria-label="게임 메뉴">'+btn(icon('gear')+'설정',settings)+btn(icon('scroll')+'게임 업데이트',news)+btn(icon('book')+'도움말',help)+'</nav></section>'+
+ '<span class="edition">v'+version+'</span>'
+}
+export function classMenu({btn,names,power,avatar,tips,open,back}){
+ return '<section class="pick"><div class="pick-head">'+btn(icon('home')+'<span>메인 메뉴</span>',back,'home-btn')+'<h1>직업 선택</h1></div>'+
+ '<div class="roster">'+Object.entries(names).map(([h,name],i)=>{
+  const ability=power({heroClass:h})
+  return btn(avatar(h)+'<span class="class-text"><strong>'+name+'</strong><span>'+ability.name+'</span><small>'+tips[i]+'</small></span>',()=>open(h,name,ability,tips[i]),'hero-choice')
+ }).join('')+'</div></section>'
+}

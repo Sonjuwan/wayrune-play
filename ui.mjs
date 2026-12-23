@@ -1,0 +1,295 @@
+import {installation,guide,gameURL} from './install.mjs'
+import {mainMenu,classMenu,updates,icon,ended,version} from './menu.mjs'
+import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
+import {bindUpdatePanel,updateControls} from './update-panel.mjs'
+import {exportRun,readTransfer} from './save-transfer.mjs'
+import {displayCardName,speeds,nextSpeed} from './display.mjs'
+import {deckList,cardFacts,rewardCard} from './cards-view.mjs'
+import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
+import {protectGameTouches} from './battle-screen.mjs'
+protectGameTouches(document)
+function credits(){
+ show('<h2>전투 음악</h2>'+chapterSoundtrack.map((t,i)=>'<p><b>'+g.enemies[i].name+' · '+t.title+'</b><br>'+t.artist+' · <a href="'+t.source+'" target="_blank" rel="noopener">출처</a><br>'+(t.credit||'')+' '+(t.licenseUrl?'<a href="'+t.licenseUrl+'" target="_blank" rel="noopener">'+t.license+'</a>':t.license)+'</p>').join(''))
+}
+import * as sound from './battle-sound.mjs'
+import {mountDuel} from './duel.mjs'
+import {battleFxQuality,setBattleFxQuality} from './battle-fx-quality.mjs'
+let speed='fast'
+try{const v=localStorage.getItem('wayrune.speed');if(Object.hasOwn(speeds,v))speed=v}catch{}
+for(const type of ['pointerdown','click','keydown'])document.addEventListener(type,sound.unlockBattleSound,true)
+function wakeAudio(){if(!document.hidden)sound.unlockBattleSound()}
+document.addEventListener('visibilitychange',wakeAudio)
+window.addEventListener('pageshow',wakeAudio)
+function settings(from){
+ const previous=from?.closest?.('.options')?[...from.parentElement.children].indexOf(from):-1
+ if(previous>=0)actions.length=modalStart
+ const scroll=modal.querySelector('.sheet-scroll')?.scrollTop??0
+ const volume=(label,value)=>'<label>'+label+'<input aria-label="'+label+' 크기" type="range" min="0" max="100" value="'+value+'"><output>'+value+'%</output></label>'
+ const option=(name,label,fn)=>btn('<span>'+name+'</span><strong>'+label+'</strong>',button=>{fn();settings(button)})
+ const quality=battleFxQuality()
+ show('<h2>설정</h2><div class="options">'+
+ option('게임 소리',sound.battleSoundEnabled()?'켜짐':'꺼짐',()=>sound.setBattleSound(!sound.battleSoundEnabled()))+
+ option('전투 속도',speeds[speed],()=>{speed=nextSpeed(speed)})+
+ option('시각 효과',({auto:'자동',economy:'절약',rich:'고화질'})[quality],()=>setBattleFxQuality(({auto:'economy',economy:'rich',rich:'auto'})[quality]))+
+ '</div><div class="volumes">'+volume('효과음',sound.battleSoundVolume())+volume('배경음',sound.chapterMusicVolume())+'</div>'+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit'),'settings')
+ modal.querySelectorAll('input').forEach((input,i)=>input.oninput=()=>{
+  input.nextElementSibling.textContent=input.value+'%'
+  if(i)sound.setChapterMusicVolume(+input.value)
+  else sound.setBattleSoundVolume(+input.value)
+ })
+ if(previous>=0){modal.querySelectorAll('.options button')[previous]?.focus({preventScroll:true});modal.querySelector('.sheet-scroll').scrollTop=scroll}
+}
+import {ids} from './art.mjs'
+import * as g from './game.mjs'
+import {getHeroPower} from './hero-powers.mjs'
+import {rules} from './offers.mjs'
+const app=document.querySelector('#app'),modal=document.querySelector('#modal'),key='wayrune.adventure.040'
+let r=null,actions=[],selected=[],group=-1,toast,storage=true
+let screen='home',unreadable=false,lastStored=null
+function loadRun(){
+ try{
+  const raw=localStorage.getItem(key)
+  const saved=raw?g.restore(raw):null
+  if(raw&&(!saved||!Object.hasOwn(g.names,saved.hero)||!Array.isArray(saved.deck)||!Array.isArray(saved.log)||!Number.isInteger(saved.step)||!Number.isInteger(saved.lives)
+    ||!['map','loot','camp','won','lost','battle'].includes(saved.page)||saved.page==='battle'&&!saved.s))throw Error('저장 오류')
+  r=saved;lastStored=raw;storage=true;unreadable=false
+ }catch{storage=false;unreadable=true}
+}
+loadRun()
+function notify(msg){const n=document.querySelector('#notice');n.textContent=msg;clearTimeout(toast);toast=setTimeout(()=>n.textContent='',3600)}
+function store(){
+ if(!r)return
+ try{const raw=g.save(r);localStorage.setItem(key,raw);lastStored=raw;storage=true;unreadable=false}catch{storage=false}
+}
+function btn(label,fn,cls=''){return '<button class="'+cls+'" '+(fn?'data-n="'+(actions.push(fn)-1)+'"':'disabled')+'>'+label+'</button>'}
+let modalStart=0
+function show(html,kind=''){
+ modal.className='sheet '+kind
+ modal.innerHTML='<div class="sheet-scroll">'+html+'</div>'+btn(icon('close')+'<span>닫기</span>',()=>modal.close(),'dismiss')
+ modal.setAttribute('aria-label',modal.querySelector('h2')?.textContent||'게임 정보')
+ if(!modal.open)modal.showModal()
+ modal.querySelector('.dismiss').focus({preventScroll:true})
+}
+modal.addEventListener('close',()=>{if(!modal.open){modal.replaceChildren();actions.length=Math.min(modalStart,actions.length)}})
+function confirmDo(msg,fn,label='확인'){
+ show('<h2>'+msg+'</h2><div class="center">'+btn('취소',()=>modal.close())+btn(label,fn,'gold')+'</div>','question')
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-n]')
+ if(!b){if(ev.target===modal)modal.close();return}
+ try{actions[b.dataset.n](b)}catch(err){console.error(err);notify(err.message)}
+})
+
+const tips=['방어도 +2','적 영웅에게 피해 2','대상에게 피해 1','1/2 단검 장착','이번 턴 공격력 +1, 방어도 +1','대상의 생명력 2 회복','카드 1장 뽑고 자신에게 피해 2','1/1 보병 소환','무작위 기본 토템 소환']
+const sigil=h=>picture('hero-'+h,'icon')
+const regions=['나루 초소','종루 시장','성문 고원']
+function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
+function info(c,cost=c.cost,tier){
+ const type={minion:'하수인',weapon:'무기',spell:'주문',secret:'비밀',coin:'동전'}[c.kind]
+ return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i><strong>'+displayCardName(c)+'</strong></span><small>'+type+(tier?' · '+tier+'단계':'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+(c.description||'기본 '+type)+'</span>'
+}
+const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
+function deck(ids=r.deck,label='모험 덱'){
+ return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
+}
+function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 손패 버튼을 다시 누르면 접힙니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>카드를 누르면 상세 정보를 봅니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function go(next){
+ modal.close()
+ screen=next
+ render()
+ window.scrollTo(0,0)
+}
+function header(){
+ return '<header class="run-head">'+btn(icon('home')+'메인 메뉴',()=>go('home'),'home-btn')+'<div class="tools"><span class="life">'+'♥'.repeat(r.lives)+'</span>'+
+ btn(g.names[r.hero]+' · '+r.deck.length+'장',()=>show(deck(),'deck-sheet'))+btn('설정',settings)+btn('도움말',help)+'</div></header>'
+}
+function heroDetails(h,name,ability,tip){
+ const start=()=>{
+  const begin=()=>{
+   r=g.fresh(h,crypto.getRandomValues(new Uint32Array(1))[0])
+   unreadable=false;screen='run';commit();window.scrollTo(0,0)
+  }
+  if(r&&!ended(r))confirmDo(g.names[r.hero]+' 모험의 진행 기록을 지우고 새 모험을 시작할까요? ('+name+')',begin,'새로 시작')
+  else if(unreadable)confirmDo('저장한 기록을 읽지 못했어요. 새 모험을 저장하면 이전 기록이 사라질 수 있어요. 계속할까요?',begin,'새로 시작')
+  else begin()
+ }
+ show('<div class="hero-preview">'+sigil(h)+'<div><h2>'+name+'</h2><b>'+ability.name+' · '+ability.cost+'마나</b><p>'+tip+'</p></div>'+
+ btn('이 직업으로 출발',start,'gold')+'</div>'+deck(rules.starters[h],'시작 덱'),'loadout')
+}
+function screenToggle(){
+ if(!document.fullscreenEnabled&&!document.fullscreenElement)return ''
+ const isFull=!!document.fullscreenElement
+ return btn(icon(isFull?'shrink':'full')+'<span>'+(isFull?'전체 화면 종료':'전체 화면')+'</span>',async()=>{
+  try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+  }catch{notify('이 브라우저에서는 전체 화면 전환이 제한돼요.')}
+ },'screen-toggle')
+}
+document.addEventListener('fullscreenchange',()=>{
+ const b=app.querySelector('.screen-toggle')
+ if(b){
+  const full=!!document.fullscreenElement
+  b.innerHTML=icon(full?'shrink':'full')+'<span>'+(full?'전체 화면 종료':'전체 화면')+'</span>'
+ }
+})
+const installer=installation(window,refreshInstall)
+function openUpdates(){
+ const hosted=!!document.querySelector('link[rel="manifest"]')&&/^https?:$/.test(location.protocol)
+ actions.length=modalStart
+ show(updates(updateControls(hosted,!!r,screen==='home')),'patches update-sheet')
+ bindUpdatePanel({modal,hosted,resume:()=>screen==='run',navigate:url=>location.replace(url),
+  save(){
+   if(unreadable)throw Error('진행 기록을 읽을 수 없어요. 현재 게임에서 저장을 다시 시도해 주세요.')
+   if(r)checkpoint(localStorage,key,lastStored,g.save(r))
+  },
+  exportSave(){if(r)exportRun(r)},
+  async importSave(file,alive){
+   if(screen!=='home')return
+   if(file.size>8*1024*1024)throw Error('선택한 모험 파일이 너무 커요.')
+   const next=readTransfer(await file.text()),raw=g.save(next)
+   if(!alive())return
+   const before=localStorage.getItem(key)
+   if(before!==raw){
+    const question=g.names[next.hero]+' · '+next.step+'번째 전투의 모험을 가져올까요?'+(before?' 이 브라우저의 기존 모험을 교체해요.':'')
+    if(!window.confirm(question))return
+    checkpoint(localStorage,key,before,raw)
+   }
+   r=next;lastStored=raw;storage=true;unreadable=false;group=-1;selected=[];go('run')
+  }
+ })
+}
+function refreshInstall(){
+ const launch=app.querySelector('.install-trigger')
+ if(launch)launch.hidden=!installer.visible()
+ if(modal.open&&modal.classList.contains('install-sheet')){
+  if(!installer.visible()){modal.close();return}
+  modal.querySelector('.install-now').hidden=!installer.ready()
+ }
+}
+async function installGame(){
+ const result=await installer.request()
+ if(result==='accepted'&&modal.open&&modal.classList.contains('install-sheet'))modal.close()
+ if(result!=='help'||!installer.visible()||screen!=='home')return
+ if(modal.open)return
+ const action=btn('크롬에서 설치',installGame,'gold install-now')+
+  btn('게임 주소 복사',async button=>{
+   try{
+    await navigator.clipboard.writeText(gameURL)
+    button.textContent='주소를 복사했어요'
+   }catch{
+    const address=document.createElement('input')
+    address.readOnly=true;address.value=gameURL;address.setAttribute('aria-label','게임 주소')
+    button.replaceWith(address);address.focus();address.select()
+   }
+  },'copy-address')
+ show(guide(installer.hosted,action),'install-sheet')
+ refreshInstall()
+}
+function lobby(){
+ const common={btn,names:g.names}
+ const content=screen==='picker'
+  ?classMenu({...common,power:getHeroPower,avatar:sigil,tips,open:heroDetails,back:()=>go('home')})
+  :mainMenu({...common,run:r,pick:()=>go('picker'),resume:()=>go('run'),settings,news:openUpdates,help})
+ return content+screenToggle()+(screen==='home'?btn(icon('install')+'앱 설치',installGame,'install-trigger'):'')
+}
+function warning(){
+ if(storage)return ''
+ const msg=unreadable?'저장 기록을 읽을 수 없습니다.':'자동 저장을 사용할 수 없습니다.'
+ return '<aside role="alert" class="warning">'+msg+btn('다시 시도',()=>{if(unreadable)loadRun();else store();render()})+'</aside>'
+}
+const result=()=>['승리','패배'][r.log.at(-1)?.winner]||'무승부'
+function map(){
+ const region=Math.ceil(r.step/4)
+ const road=Array.from({length:12},(_,i)=>'<span class="'+(i+1===r.step?'now':i<r.step?'done':'')+'"'+
+  (i+1===r.step?' aria-current="step"':'')+'>'+(i<r.step-1?'✓':i%4===3?'♛':i+1)+'</span>').join('')
+ const routes=g.enemies.filter(e=>parseInt(e.id)===r.step&&(!r.retry||e.id===r.id))
+ return '<div class="stage-head"><div><small>지역 '+region+' · '+r.step+'/12전'+(r.retry?' · 재도전':'')+
+  '</small><h1>'+regions[region-1]+'</h1></div><div class="road" aria-label="모험 진행">'+road+'</div></div>'+
+  '<section class="route-options" aria-label="상대 선택">'+routes.map(e=>{
+   const chance=100-rules.weights[region+e.type][0]
+   const reward=r.step===12?'승리 시 모험 완주':'묶음당 2단계 이상 <b>'+chance+'%</b>'
+   const strategy=()=>show('<h2>'+e.name+'</h2><p>'+e.plan+'</p><h3>대응</h3><p>'+e.counter+'</p>','route-sheet')
+   return '<article class="route-card"><small>'+e.type+' · '+e.hero+'</small><h2>'+e.name+'</h2>'+
+    '<div class="route-stats"><span>체력 <b>'+e.hp+'</b></span><span>덱 <b>'+e.deck.length+'장</b></span></div>'+
+    '<p class="route-reward">'+reward+'</p><div class="route-actions">'+btn('공략 보기',strategy,'route-guide')+
+    btn(r.retry?'다시 도전':e.type+'전 시작',()=>{g.start(r,e.id);freshBattle=true;commit()},'gold')+'</div></article>'
+  }).join('')+'</section>'
+}
+function loot(){
+ if(group>=0)return edit(true)
+ const skip=()=>confirmDo('이번 보상을 건너뛸까요?',()=>{g.take(r,-1);commit()})
+ const labels=[r.tag+' 중심','연계 강화','자유 조합']
+ return '<div class="stage-head"><div><small>'+r.step+'전 '+result()+' · 한 묶음 3장</small><h1>카드 묶음 선택</h1></div>'+
+  btn('보상 건너뛰기',skip,'skip-loot')+'</div><section class="bundle-offers" aria-label="보상 묶음">'+r.offer.map((ids,k)=>{
+   const inspect=id=>show('<h2>'+displayCardName(g.card(id))+'</h2>'+cardFacts(id),'card-reader')
+   const claim=()=>{
+    if(r.page!=='loot')return
+    if(r.deck.length>33){group=k;selected=[];render();window.scrollTo(0,0)}
+    else{g.take(r,k);commit()}
+   }
+   return '<article class="reward-pack"><h2>'+labels[k]+'</h2><div class="offer-cards">'+
+    ids.map(id=>btn(rewardCard(id),()=>inspect(id),'offer-card')).join('')+'</div>'+
+    btn('이 묶음 받기',claim,'gold claim-pack')+'</article>'
+  }).join('')+'</section>'
+}
+function toggle(i){selected=selected.includes(i)?selected.filter(x=>x!==i):[...selected,i];render()}
+function edit(over=false){
+ const n=r.deck.length-33
+ function choose(i){
+  if(over){if(selected.length<n||selected.includes(i))toggle(i);return}
+  const swap=g.options(r,i)
+  show('<h2>'+displayCardName(g.card(r.deck[i]))+'</h2>'+btn('한 장 제거',r.deck.length>12?()=>{g.camp(r,i);commit()}:null,'gold')+(swap.length?'<h3>또는 한 장과 교체</h3><div class="grid">'+swap.map(x=>btn(tile(x),()=>{g.camp(r,i,x);commit()},'card')).join('')+'</div>':''))
+ }
+ return title(r.deck.length+' / 36장',over?'기존 카드 '+n+'장 교체':r.step%4===3?'제거 또는 교체':'덱 정비',over?'받을 카드　'+r.offer[group].map(x=>displayCardName(g.card(x))).join(' · '):'기존 카드 한 장을 고르세요. 방금 받은 카드는 보호됩니다.')+
+ '<div class="center sticky">'+(over?btn('선택 취소',()=>{group=-1;selected=[];render()})+btn(selected.length+' / '+n+' 교체 확정',selected.length===n?()=>{g.take(r,group,selected);commit()}:null,'gold'):btn('그대로 출발',()=>{g.camp(r);commit()},'gold'))+'</div><div class="grid">'+r.deck.map((x,i)=>btn(tile(x),i>=r.deck.length-r.protect?null:()=>choose(i),'card '+(selected.includes(i)?'picked':''))).join('')+'</div>'
+}
+const paint=id=>'paint'+(ids[id]??ids['power-mage'])
+const picture=(id,cls='')=>`<span aria-hidden="true" class="paint ${paint(id)} ${cls}"></span>`
+function over(){return title('여정 종료　 /　 '+g.names[r.hero],r.page==='won'?'마지막 성문을 넘었습니다':'모험이 끝났습니다',r.step+'전 도달 · '+r.log.filter(x=>x.winner===0).length+'승 · '+r.deck.length+'장')+'<div class="panel">'+r.log.map(x=>'<p>'+g.enemies.find(e=>e.id===x.id).name+'　'+x.turn+'턴 · '+(['승리','패배'][x.winner]||'무승부')+'</p>').join('')+btn('새 모험',()=>go('picker'),'gold wide')+'</div>'}
+
+let freshBattle=false
+function commit(){modal.close();selected=[];group=-1;store();render();window.scrollTo(0,0)}
+function render(){
+ actions=[]
+ const playing=screen==='run'&&r?.page==='battle'
+ scoreFor(playing?g.enemies.findIndex(e=>e.id===r.id)+1:0)
+ if(playing){
+  modalStart=0
+  mountDuel({run:r,restored:!freshBattle,speed,openUpdates,save(){storage=true;store();return storage},
+   setSpeed(v){speed=v},
+   leave(){go(r.s?'home':'run')}})
+  freshBattle=false;return
+ }
+ app.className=screen==='run'?'run':'lobby '+screen
+ app.dataset.page=screen==='run'?(r.page==='loot'&&group>=0?'replace':r.page):screen
+ app.innerHTML=warning()+(screen==='run'?header()+({map,loot,camp:edit,lost:over,won:over})[r.page]():lobby())
+ modalStart=actions.length
+ refreshInstall()
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&screen==='picker'&&!modal.open&&!document.fullscreenElement)go('home')
+})
+const entry=new URL(location.href),requested=entry.searchParams.get(buildParam)
+const importRequested=entry.searchParams.get('wr-import')==='1'
+const fileRequested=entry.searchParams.get('wr-file')==='1'
+let updateNotice=''
+if(requested){
+ try{
+  if(compareVersions(version,requested)>=0){
+   updateNotice='v'+version+' 업데이트를 적용했어요.'
+   if(r&&entry.searchParams.get(resumeParam)==='1')screen='run'
+  }else updateNotice='아직 이전 버전이에요. 게임 업데이트에서 다시 확인해 주세요.'
+ }catch{}
+}
+if(requested||importRequested||fileRequested){
+ for(const k of [buildParam,resumeParam,'wr-import','wr-file'])entry.searchParams.delete(k)
+ try{history.replaceState(history.state,'',entry.href)}catch{}
+}
+render()
+if(updateNotice)notify(updateNotice)
+if((importRequested||fileRequested)&&screen==='home'){
+ openUpdates()
+ const section=modal.querySelector(fileRequested?'.update-file':'.update-transfer')
+ if(section){section.open=true;section.querySelector('button,input')?.focus()}
+}

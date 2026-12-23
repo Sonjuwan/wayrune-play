@@ -1,0 +1,118 @@
+import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
+import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
+import {candidates} from './simulate.mjs'
+import {preview} from './intent.mjs'
+import {raw,enemies} from './data.mjs'
+import {rules,byId,cards,model,random} from './offers.mjs'
+export {byId,cards,enemies,candidates}
+export const names={warrior:'전사',hunter:'사냥꾼',mage:'마법사',rogue:'도적',druid:'드루이드',priest:'사제',warlock:'흑마법사',paladin:'성기사',shaman:'주술사'}
+const catalog=createCatalog(raw),pool=cards.map(c=>c.key),models={}
+export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
+export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0})
+export const enemy=r=>enemies.find(e=>e.id===r.id)
+export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
+export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return r}
+const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
+export function start(r,id){
+ if(r.page!=='map'||parseInt(id)!==r.step||r.retry&&r.id!==id)throw Error('경로 오류')
+ r.id=id;r.attempt++
+ const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
+ const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
+ const s=createGame(catalog,[deck(r.hero,r.deck),deck(other,e.deck)],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,startingHealth:e.hp,skipOpeningCoin:true}]})
+ r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
+}
+export function act(r,a,runtime){
+ const s=r.s,next=applyAction(s,s.activePlayer,a,runtime)
+ if(runtime)runtime.result=next
+ r.s=next
+ if(next.phase==='finished')return finish(r,next.winner)
+ if(enemy(r).type==='보스'&&next.players[1].health<=enemy(r).hp/2)r.late=true
+ if(next.turn!==s.turn&&next.activePlayer===0)next.intent=preview(next,r.id,r.late)
+}
+export function finish(r,winner){
+ if(r.page!=='battle')return
+ const e=enemy(r)
+ r.log.push({id:r.id,winner,turn:Math.ceil(r.s.turn/2)})
+ delete r.s
+ if(winner===1)r.lives--
+ r.retry=winner===null||winner===1&&e.type==='보스'
+ if(!r.lives)r.page='lost'
+ else if(r.retry)r.page='map'
+ else if(r.step===12)r.page='won'
+ else{
+  const m=models[r.hero]??=model(r.hero)
+  const o=m.offer(Math.ceil(r.step/4)+e.type,r.deck.map(i=>byId.get(i)),random(seed(r,17)))
+  r.offer=['A','B','C'].map(k=>o[k].map(c=>c.id));r.tag=o.tag;r.page='loot'
+ }
+}
+export function take(r,k,removed=[]){
+ if(r.page!=='loot')return
+ const group=k===-1?[]:r.offer[k]
+ if(removed.length!==Math.max(0,r.deck.length+group.length-36)||new Set(removed).size!==removed.length||removed.some(i=>!r.deck[i]))throw Error('교체 수 오류')
+ r.deck=r.deck.filter((_,i)=>!removed.includes(i)).concat(group)
+ r.protect=group.length;delete r.offer
+ if([2,3].includes(r.step%4))r.page='camp'
+ else advance(r)
+}
+function advance(r){r.page='map';r.step++;r.attempt=0;r.retry=false;r.protect=0}
+export function options(r,i){
+ if(r.step%4!==3||i>=r.deck.length-r.protect)return []
+ const rand=random(seed(r,43+i)),c=card(r.deck[i])
+ return cards.filter(x=>['neutral',r.hero].includes(x.hero)&&x.id!==r.deck[i]&&x.tier===byId.get(r.deck[i]).tier)
+ .map(x=>[Math.abs(c.cost-card(x.id).cost)+rand(),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1])
+}
+export function camp(r,i=-1,to){
+ if(r.page!=='camp')return
+ if(i!==-1){
+  if(!r.deck[i]||i>=r.deck.length-r.protect)throw Error('보호된 카드')
+  if(to&&options(r,i).includes(to))r.deck[i]=to
+  else if(!to&&r.deck.length>12)r.deck.splice(i,1)
+  else throw Error('정비 오류')
+ }
+ advance(r)
+}
+export function legal(s,actor=0){
+ return candidates(s,actor).filter(a=>{try{applyAction(s,actor,a);return true}catch(e){if(e instanceof RuleError)return false;throw e}})
+}
+const end={type:'endTurn'}
+const sum=(list,f)=>list.reduce((n,x)=>n+f(x),0)
+function value(p){
+ return .4*(p.health+p.armor)+sum(p.board,m=>1.3*m.attack+.7*m.health)+1.5*p.hand.length+
+ (p.weapon?.attack||0)*(p.weapon?.durability||0)*.5-.8*p.pendingOverload
+}
+function score(s,id){
+ if(s.phase==='finished')return s.winner===1?1e6:s.winner===0?-1e6:0
+ const [a,b]=s.players,t=b.board.map(m=>s.catalog[m.cardId].tribe),wounded=m=>m.health<m.maxHealth
+ const strategy={'01':b.board.some(m=>m.keywords.includes('taunt')),'02':t.includes('beast'),'02E':t.includes('beast'),'03':a.board.some(wounded),'04':b.board.some(m=>m.cardId==='__squire'),'05':b.cardsPlayedThisTurn>=2,'06':a.board.some(m=>m.frozenThroughTurn),'06E':a.board.some(m=>m.frozenThroughTurn),'07':b.hand.length>=4,'08':t.includes('totem'),'09':b.heroHealThisTurn,'10':b.board.length>=3,'10E':b.board.length>=3,'11':b.maxMana>a.maxMana,'12':b.board.some(wounded)}
+ const danger=sum(a.board,m=>m.frozenThroughTurn?0:m.attack)+(a.weapon?.attack||0)>=b.health+b.armor&&!b.board.some(m=>m.keywords.includes('taunt')&&!m.silenced)
+ return value(b)-value(a)+(strategy[id]?2:0)+(preview(s,id,false)?1:0)-(danger?1000:0)
+}
+export function bot(s,e,stats={}){
+ const [depth,width,budget]={일반:[2,4,64],정예:[3,6,180],보스:[4,8,400]}[e.type]
+ const blind=(_,i)=>({instanceId:'blind'+i,cardId:'recruit',blind:true})
+ const base={...s,rng:(s.turn*31337+s.revision)>>>0,history:[],players:s.players.map((p,i)=>({...p,deck:p.deck.map(blind),hand:i?p.hand:p.hand.map(blind),secrets:i?p.secrets:[]}))}
+ let beam=[{state:base}],best,used=0
+ for(let d=0;d<depth&&used<budget;d++){
+  const next=[],limit=Math.floor(budget*(d+1)/depth)
+  for(const [i,b] of beam.entries()){
+   const node=b.state
+   if(node.phase==='finished'||node.activePlayer!==1)continue
+   const stop=used+Math.ceil((limit-used)/(beam.length-i))
+   const actions=candidates(node,1).filter(a=>!String(a.instanceId).startsWith('blind')||node.pendingChoice)
+   if(!node.pendingChoice)actions.unshift(end)
+   actions.sort((x,y)=>Number(y.target?.kind==='hero'&&y.target.player===0)-Number(x.target?.kind==='hero'&&x.target.player===0))
+   for(const a of actions){
+    if(used>=stop)break
+    try{
+     const state=applyAction(node,1,a);used++
+     const x={state,first:b.first||a,score:score(state,e.id)-d*.001}
+     if(!best||best.score<x.score)best=x
+     if(state.phase!=='finished'&&state.activePlayer===1)next.push(x)
+    }catch(err){if(!(err instanceof RuleError))throw err}
+   }
+  }
+  beam=next.sort((a,b)=>b.score-a.score).slice(0,width)
+ }
+ stats.used=used
+ return best?.first||legal(s,1)[0]||end
+}
