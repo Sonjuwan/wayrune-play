@@ -9,10 +9,10 @@ const html=value=>String(value).replace(/[&<>"']/g,ch=>escaped[ch])
 const effect=c=>c.detailDescription||c.description||'기본 '+types[c.kind]
 const tierByKey=new Map([...byId.values()].map(c=>[c.key,c.tier]))
 export const tierForCard=key=>tierByKey.get(key)
-const tierMark=tier=>'<span class="wr-tier" data-tier="'+tier+'" aria-label="'+tier+'단계">T'+tier+'</span>'
+export const tierMark=tier=>'<span class="wr-tier" data-tier="'+tier+'" aria-label="'+tier+'단계">T'+tier+'</span>'
 export function cardNameplate(c){
  const tier=tierForCard(c.id),name=html(displayCardName(c))
- return tier===undefined?'<strong>'+name+'</strong>':'<strong class="wr-nameplate" data-tier="'+tier+'">'+name+'</strong>'
+ return tier===undefined?'<strong>'+name+'</strong>':'<strong class="wr-nameplate" data-tier="'+tier+'" data-wr-faction="'+html(c.class??'neutral')+'">'+name+'</strong>'
 }
 const cost=c=>'<span class="list-mana" aria-label="'+c.cost+'마나">'+c.cost+'</span>'
 
@@ -59,7 +59,7 @@ export function rewardPackName(run,index){
 export function rewardCard(id){
  const c=card(id),meta=byId.get(id)
  return '<span class="paint offer-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
-  '<span class="offer-copy">'+cardNameplate(c)+
+  '<span class="offer-copy" data-wr-faction="'+html(meta.hero)+'">'+cardNameplate(c)+
   '<span class="offer-meta">'+cost(c)+tierMark(meta.tier)+'</span></span>'
 }
 
