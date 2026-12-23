@@ -11,22 +11,54 @@ export function keepBattleResult(event){
 
 // The arena and the preview share ownership of a single physical press.
 let inspection=null, claimedPointer=null
+const handButton='.battle-hand .hand-card-slot>button.battle-card'
+function liftHandCard(card){
+ const win=card.ownerDocument.defaultView,home=card.getBoundingClientRect()
+ const ratio=card.offsetHeight/Math.max(1,card.offsetWidth),margin=6
+ const width=Math.min(320,win.innerWidth*.61,(win.innerHeight-2*margin)*.78/ratio,
+  Math.max(card.offsetWidth*2.25,Math.min(win.innerWidth,win.innerHeight)*.45))
+ const height=width*ratio
+ const clamp=(n,max)=>Math.max(margin,Math.min(n,max-margin))
+ const left=clamp(home.left+(home.width-width)/2,win.innerWidth-width)
+ const top=clamp(home.bottom-height,win.innerHeight-height)
+ for(const [key,value] of Object.entries({left,top,width,height}))card.style.setProperty('--wr-lift-'+key,value+'px')
+ card.style.setProperty('--wr-lift-scale',String(width/Math.max(1,card.offsetWidth)))
+ card.dataset.handReading='inline'
+ if(typeof card.showPopover==='function'){
+  // The top layer escapes the scrollable hand without replacing the pressed button.
+  card.setAttribute('popover','manual')
+  try{card.showPopover();card.dataset.handReading='top'}catch{card.removeAttribute('popover')}
+ }
+ return ()=>{
+  if(card.hasAttribute('popover')){card.hidePopover();card.removeAttribute('popover')}
+  delete card.dataset.handReading
+  for(const key of ['left','top','width','height','scale'])card.style.removeProperty('--wr-lift-'+key)
+ }
+}
+export function endHandInspection(source){
+ if(source&&inspection?.source===source)stopInspection()
+}
 function stopInspection(){
  const press=inspection
  if(!press)return
  inspection=null
  clearTimeout(press.timer)
+ press.restore?.()
  press.close()
 }
 export function startInspection(event,show,close,delay=300){
  stopInspection()
  const {pointerId:id,clientX:x,clientY:y,currentTarget:source}=event
- const press={id,x,y,source,close,timer:0}
+ const hand=source.matches(handButton)
+ const press={id,x,y,source,hand,close,restore:null,timer:0}
  inspection=press
  press.timer=setTimeout(()=>{
   if(inspection!==press||!source.isConnected){stopInspection();return}
-  if(show())claimedPointer=id
- },delay)
+  if(show()){
+   claimedPointer=id
+   if(hand)press.restore=liftHandCard(source)
+  }
+ },hand?65:delay)
 }
 export const inspectionClaimed=id=>claimedPointer===id
 export const allowHover=element=>element.ownerDocument.documentElement.dataset.wrInput!=='touch'
@@ -38,18 +70,45 @@ export function protectGameTouches(doc){
  const control=editable+',button,summary,label,[role="button"],[role="link"],[tabindex]:not([tabindex="-1"])'
  const element=target=>target?.closest?target:target?.parentElement
  const touchInput=e=>e.pointerType==='touch'||e.pointerType==='pen'
- let tap=null
+ let tap=null,handPan=null
  win.addEventListener('pointerdown',e=>{
+  handPan=null
+  if(!e.isPrimary&&inspection)claimedPointer=inspection.id
   stopInspection()
   root.dataset.wrInput=touchInput(e)?'touch':'mouse'
   if(e.isPrimary)claimedPointer=null
  },true)
  win.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&!inspection)root.dataset.wrInput='mouse'
-  if(inspection?.id===e.pointerId&&Math.hypot(e.clientX-inspection.x,e.clientY-inspection.y)>=8)stopInspection()
+  if(handPan?.id===e.pointerId){
+   handPan.row.scrollLeft=handPan.left+handPan.x-e.clientX
+   return
+  }
+  const press=inspection
+  if(press?.id===e.pointerId&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>=8){
+   const dx=e.clientX-press.x,dy=e.clientY-press.y
+   // A quick sideways swipe scrolls the portrait fan. Once lifted, the
+   // same diagonal is a card drag and must not become a browser pan.
+   if(press.hand&&!press.restore&&win.matchMedia('(orientation:portrait)').matches&&Math.abs(dx)>Math.abs(dy)*1.6){
+    const row=press.source.closest('.battle-hand')
+    if(row.scrollWidth>row.clientWidth+1){
+     handPan={id:press.id,row,left:row.scrollLeft,x:press.x}
+     claimedPointer=press.id
+     stopInspection()
+     row.scrollLeft=handPan.left-dx
+     return
+    }
+   }
+   // Capture phase runs before the arena advances this same physical gesture.
+   if(press.hand)claimedPointer=null
+   stopInspection()
+  }
  },{capture:true,passive:true})
  for(const type of ['pointerup','pointercancel','lostpointercapture'])
-  win.addEventListener(type,e=>{if(inspection?.id===e.pointerId)stopInspection()},true)
+  win.addEventListener(type,e=>{
+   if(inspection?.id===e.pointerId)stopInspection()
+   if(handPan?.id===e.pointerId)handPan=null
+  },true)
  win.addEventListener('keydown',()=>{root.dataset.wrInput='keyboard';stopInspection()},true)
  for(const type of ['blur','pagehide','resize'])win.addEventListener(type,stopInspection)
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopInspection()})
