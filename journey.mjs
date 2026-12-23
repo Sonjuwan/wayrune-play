@@ -1,4 +1,6 @@
 import {byId,cards,random} from './offers.mjs'
+import {regionChart,topologyKey} from './route-map.mjs'
+export {regionChart}
 import {enemies} from './data.mjs'
 
 export const economy={start:35,supply:16,remove:30,prices:[30,45,60],victory:{일반:20,정예:34,보스:40}}
@@ -8,7 +10,7 @@ const regionOf=step=>Math.ceil(step/4)
 
 // Three region charts share the same battle schedule. The fork positions and
 // bridges are rolled independently of combat and card-reward random streams.
-export function regionChart(seed,region){
+function classicChart(seed,region){
  const base=(region-1)*4,rand=random((seed^Math.imul(region,0x9e3779b1))>>>0)
  const battle=(i,elite=false)=>({id:number(base+i)+(elite?'E':''),type:'battle'})
  const supply=i=>({id:'supply-'+(base+i),type:'supply'})
@@ -30,11 +32,18 @@ export function regionChart(seed,region){
  }))
  return rows.flat()
 }
-export const chartFor=r=>regionChart(r.seed,regionOf(r.step))
+const chartIn=(r,region)=>region<r.mapFrom?classicChart(r.seed,region):regionChart(r.seed,region)
+export const chartFor=r=>chartIn(r,regionOf(r.step))
+export function newAdventureSeed(seed,previous){
+ if(!previous)return seed
+ const last=topologyKey(chartIn(previous,1))
+ while(topologyKey(regionChart(seed,1))===last)seed=(seed+0x9e3779b9)>>>0
+ return seed
+}
 export function reachable(r,chart=chartFor(r)){
  if(r.page!=='map')return []
- if(r.retry)return [r.id]
  const last=chart.find(n=>n.id===r.trail.at(-1))
+ if(r.retry)return [last?.id??r.id]
  if(last)return last.next
  // A v0.19 save already at its next encounter can start at that encounter.
  return chart.filter(n=>n.type==='battle'&&parseInt(n.id)===r.step).map(n=>n.id)
@@ -45,6 +54,11 @@ export function restoreJourney(r){
  }
  if(!Object.hasOwn(r,'trail')){
   r.trail=r.id&&(['battle','loot','camp','won','lost'].includes(r.page)||r.retry)?[r.id]:[]
+ }
+ if(!Object.hasOwn(r,'mapFrom')){
+  const region=regionOf(r.step)
+  const atEntrance=r.page==='map'&&!r.retry&&(r.step-1)%4===0&&!r.trail.some(id=>classicChart(r.seed,region).some(n=>n.id===id))
+  r.mapFrom=region+Number(!atEntrance)
  }
  return r
 }
@@ -78,13 +92,14 @@ export function leaveShop(r){
  delete r.shop;r.page='map'
 }
 export function validJourney(r){
- if(!Number.isSafeInteger(r.gold)||r.gold<0||!Array.isArray(r.trail)||r.trail.length>18)return false
+ if(!Number.isSafeInteger(r.gold)||r.gold<0||!Array.isArray(r.trail)||r.trail.length>21)return false
  if(!Number.isInteger(r.step)||r.step<1||r.step>12)return false
- const atlas=[1,2,3].flatMap(i=>regionChart(r.seed,i)),ids=new Set(r.trail)
+ if(!Number.isInteger(r.mapFrom)||r.mapFrom<1||r.mapFrom>4)return false
+ const atlas=[1,2,3].flatMap(i=>chartIn(r,i)),ids=new Set(r.trail)
  if(ids.size!==r.trail.length||r.trail.some(id=>!atlas.some(n=>n.id===id)))return false
  for(let i=1;i<r.trail.length;i++){
   const previous=atlas.find(n=>n.id===r.trail[i-1]),next=r.trail[i]
-  if(!previous.next.includes(next)&&!(previous.rank===5&&number(Number(previous.id)+1)===next))return false
+  if(!previous.next.includes(next)&&!(previous.type==='battle'&&Number(previous.id)%4===0&&number(Number(previous.id)+1)===next))return false
  }
  if(r.page!=='shop')return r.shop==null
  const s=r.shop,last=chartFor(r).find(n=>n.id===r.trail.at(-1))

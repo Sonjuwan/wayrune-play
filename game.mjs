@@ -1,4 +1,4 @@
-import {economy,reachable,restoreJourney} from './journey.mjs'
+import {chartFor,economy,reachable,restoreJourney} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
 import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
 import {candidates} from './simulate.mjs'
@@ -10,18 +10,19 @@ export {byId,cards,enemies,candidates}
 export const names={warrior:'전사',hunter:'사냥꾼',mage:'마법사',rogue:'도적',druid:'드루이드',priest:'사제',warlock:'흑마법사',paladin:'성기사',shaman:'주술사'}
 const catalog=createCatalog(raw),pool=cards.map(c=>c.key),models={}
 export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
-export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[]})
+export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[],mapFrom:1})
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
 export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return restoreJourney(recoverOffer(r))}
 const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
-export function start(r,id){
- if(parseInt(id)!==r.step||!reachable(r).includes(id))throw Error('경로 오류')
+export function start(r,nodeId){
+ const chart=chartFor(r),node=chart.find(n=>n.id===nodeId),id=node?.encounter??nodeId
+ if(node?.type!=='battle'||parseInt(id)!==r.step||!reachable(r,chart).includes(nodeId))throw Error('경로 오류')
  r.id=id;r.attempt++
  const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
  const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
  const s=createGame(catalog,[deck(r.hero,r.deck),deck(other,e.deck)],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,startingHealth:e.hp,skipOpeningCoin:true}]})
- if(!r.retry)r.trail.push(id)
+ if(!r.retry)r.trail.push(nodeId)
  r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
 }
 export function act(r,a,runtime){

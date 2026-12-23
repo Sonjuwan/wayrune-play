@@ -1,4 +1,4 @@
-import {economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
+import {newAdventureSeed,economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
 import {journeyMap,roomDetails} from './journey-view.mjs'
 import {installation,guide,gameURL} from './install.mjs'
 import {mainMenu,classMenu,updates,icon,ended,version} from './menu.mjs'
@@ -113,7 +113,7 @@ function header(){
 function heroDetails(h,name,ability,tip){
  const start=()=>{
   const begin=()=>{
-   r=g.fresh(h,crypto.getRandomValues(new Uint32Array(1))[0])
+   r=g.fresh(h,newAdventureSeed(crypto.getRandomValues(new Uint32Array(1))[0],r))
    unreadable=false;screen='run';commit();window.scrollTo(0,0)
   }
   if(r&&!ended(r))confirmDo(g.names[r.hero]+' 모험의 진행 기록을 지우고 새 모험을 시작할까요? ('+name+')',begin,'새로 시작')
