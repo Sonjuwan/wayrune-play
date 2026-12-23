@@ -356,3 +356,12 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
  .trail-board {flex:1 1 auto;min-height:164px}.trail-frame {height:100%}
 }
 @media(max-width:430px){.run-head {flex-wrap:wrap}.run .run-head .tools {flex-wrap:wrap;gap:4px}.map-key {font-size:.73rem}}
+
+/* Give all 17 rows their own touch targets and keep the available rooms in view. */
+.stage-one-map {overflow:auto;overscroll-behavior:contain;max-height:68dvh;height:68dvh}
+.stage-one-map .trail-frame {height:1224px;min-height:1224px;margin-inline:0}
+.stage-one-map .trail-node {width:29%;max-width:134px;min-height:46px;white-space:normal;word-break:keep-all}
+@media (orientation:landscape){
+ .stage-one-map .trail-frame {width:2040px;height:100%;min-height:160px}
+ .stage-one-map .trail-node {width:114px}
+}

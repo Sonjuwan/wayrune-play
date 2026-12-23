@@ -1,5 +1,6 @@
 import {byId,cards,random} from './offers.mjs'
 import {regionChart,topologyKey} from './route-map.mjs'
+import {generateStage} from './stage-map.mjs'
 export {regionChart}
 import {enemies} from './data.mjs'
 
@@ -33,7 +34,40 @@ function classicChart(seed,region){
  return rows.flat()
 }
 const chartIn=(r,region)=>region<r.mapFrom?classicChart(r.seed,region):regionChart(r.seed,region)
-export const chartFor=r=>chartIn(r,regionOf(r.step))
+const stageCache=new Map()
+function stageChart(seed){
+ if(stageCache.has(seed))return stageCache.get(seed)
+ const nodes=generateStage(seed,random)
+ const widths=new Map()
+ for(const node of nodes)widths.set(node.depth,node.lane+1)
+ const chart=nodes.map(node=>{
+  const width=widths.get(node.depth)
+  const room={id:node.id,type:node.foe?'battle':node.kind,rank:node.depth-1,
+   lane:width===1?.5:node.lane/(width-1),next:node.next}
+  if(node.foe)room.encounter=node.foe
+  return room
+ })
+ // Draw shortcuts outside the skipped row, including single-lane endpoints.
+ const rooms=new Map(chart.map(n=>[n.id,n]))
+ for(const node of chart)for(const id of node.next){
+  const dest=rooms.get(id)
+  if(dest.rank===node.rank+2){
+   const side=(node.lane===.5?dest.lane:node.lane)<.5?-.18:1.18
+   ;(node.via??={})[id]={rank:node.rank+1,lane:side}
+  }
+ }
+ if(stageCache.size>=8)stageCache.delete(stageCache.keys().next().value)
+ stageCache.set(seed,chart)
+ return chart
+}
+export const chartFor=r=>r.stageMap===1?stageChart(r.seed):chartIn(r,regionOf(r.step))
+export function stageSeed(seed,previous){
+ if(previous?.stageMap!==1)return seed
+ const signature=chart=>chart.map(n=>n.next.join(',')).join('|')
+ const last=signature(stageChart(previous.seed))
+ while(signature(stageChart(seed))===last)seed=(seed+0x9e3779b9)>>>0
+ return seed
+}
 export function newAdventureSeed(seed,previous){
  if(!previous)return seed
  const last=topologyKey(chartIn(previous,1))
@@ -45,6 +79,7 @@ export function reachable(r,chart=chartFor(r)){
  const last=chart.find(n=>n.id===r.trail.at(-1))
  if(r.retry)return [last?.id??r.id]
  if(last)return last.next
+ if(r.stageMap===1)return [chart[0].id]
  // A v0.19 save already at its next encounter can start at that encounter.
  return chart.filter(n=>n.type==='battle'&&parseInt(n.id)===r.step).map(n=>n.id)
 }
@@ -66,13 +101,14 @@ export function visitStop(r,id){
  const chart=chartFor(r),node=chart.find(n=>n.id===id)
  if(!node||node.type==='battle'||!reachable(r,chart).includes(id))throw Error('이어진 길을 선택하세요.')
  if(node.type==='shop'){
-  const rand=random((r.seed^Math.imul(parseInt(id.split('-')[1]),0x85ebca6b))>>>0)
+  const rand=random((r.seed^Math.imul((r.stageMap===1?node.rank+1:parseInt(id.split('-')[1])),0x85ebca6b))>>>0)
   const stock=economy.prices.map((_,i)=>{
    const pool=cards.filter(c=>c.tier===i+1&&(c.hero===r.hero||i!==0&&c.hero==='neutral'))
    return pool[Math.floor(rand()*pool.length)].id
   })
   r.shop={stock,sold:[],removed:false};r.page='shop'
- }else r.gold+=economy.supply
+ }else if(node.type==='camp')r.page='camp'
+ else r.gold+=economy.supply
  r.trail.push(id)
 }
 export function buyCard(r,id){
@@ -80,7 +116,7 @@ export function buyCard(r,id){
  const index=r.shop.stock.indexOf(id),price=economy.prices[index]
  if(index<0||r.shop.sold.includes(id))throw Error('구입할 수 없는 카드예요.')
  if(r.gold<price||r.deck.length>=36)throw Error('골드 또는 덱 빈자리를 확인하세요.')
- r.gold-=price;r.deck.push(id);r.shop.sold.push(id)
+ r.gold-=price;r.deck.push(id);r.shop.sold.push(id);r.protect=0
 }
 export function removeAtShop(r,index){
  if(r.page!=='shop'||r.shop.removed||r.gold<economy.remove||r.deck.length<=12||
@@ -95,15 +131,30 @@ export function validJourney(r){
  if(!Number.isSafeInteger(r.gold)||r.gold<0||!Array.isArray(r.trail)||r.trail.length>21)return false
  if(!Number.isInteger(r.step)||r.step<1||r.step>12)return false
  if(!Number.isInteger(r.mapFrom)||r.mapFrom<1||r.mapFrom>4)return false
- const atlas=[1,2,3].flatMap(i=>chartIn(r,i)),ids=new Set(r.trail)
- if(ids.size!==r.trail.length||r.trail.some(id=>!atlas.some(n=>n.id===id)))return false
+ if(r.stageMap!=null&&r.stageMap!==1)return false
+ const staged=r.stageMap===1
+ const atlas=staged?chartFor(r):[1,2,3].flatMap(i=>chartIn(r,i))
+ const rooms=new Map(atlas.map(n=>[n.id,n]))
+ if(new Set(r.trail).size!==r.trail.length||r.trail.some(id=>!rooms.has(id)))return false
  for(let i=1;i<r.trail.length;i++){
-  const previous=atlas.find(n=>n.id===r.trail[i-1]),next=r.trail[i]
-  if(!previous.next.includes(next)&&!(previous.type==='battle'&&Number(previous.id)%4===0&&number(Number(previous.id)+1)===next))return false
+  const previous=rooms.get(r.trail[i-1]),next=r.trail[i]
+  const regionExit=!staged&&previous.type==='battle'&&Number(previous.id)%4===0&&number(Number(previous.id)+1)===next
+  if(!previous.next.includes(next)&&!regionExit)return false
+ }
+ if(staged){
+  if(!Number.isFinite(r.playMs)||r.playMs<0||!Number.isInteger(r.seed))return false
+  if(r.trail.length&&r.trail[0]!==atlas[0].id)return false
+  const last=rooms.get(r.trail.at(-1))
+  const fights=r.trail.filter(id=>rooms.get(id).type==='battle')
+  const between=['map','camp','shop'].includes(r.page)&&!r.retry
+  if(r.step!==fights.length+Number(between))return false
+  if(!between&&(last?.type!=='battle'||last.encounter!==r.id))return false
+  if(r.page==='camp'&&last?.type!=='camp')return false
+  if(r.page==='won'&&last?.id!==atlas.at(-1).id)return false
  }
  if(r.page!=='shop')return r.shop==null
  const s=r.shop,last=chartFor(r).find(n=>n.id===r.trail.at(-1))
- return last?.type==='shop'&&last.id==='shop-'+r.step&&s&&Array.isArray(s.stock)&&s.stock.length===3&&
+ return last?.type==='shop'&&(staged||last.id==='shop-'+r.step)&&s&&Array.isArray(s.stock)&&s.stock.length===3&&
   s.stock.every((id,i)=>byId.get(id)?.tier===i+1&&[r.hero,'neutral'].includes(byId.get(id).hero))&&
   Array.isArray(s.sold)&&new Set(s.sold).size===s.sold.length&&s.sold.every(id=>s.stock.includes(id))&&typeof s.removed==='boolean'
 }

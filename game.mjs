@@ -1,4 +1,4 @@
-import {chartFor,economy,reachable,restoreJourney} from './journey.mjs'
+import {chartFor,economy,reachable,restoreJourney,stageSeed} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
 import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
 import {candidates} from './simulate.mjs'
@@ -11,18 +11,23 @@ export const names={warrior:'전사',hunter:'사냥꾼',mage:'마법사',rogue:'
 const catalog=createCatalog(raw),pool=cards.map(c=>c.key),models={}
 export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
 export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[],mapFrom:1})
+// fresh also constructs historical three-region runs for saved-game regression tests.
+export function beginAdventure(hero,seed,previous){
+ return {...fresh(hero,stageSeed(seed,previous)),stageMap:1,playMs:0}
+}
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
 export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return restoreJourney(recoverOffer(r))}
 const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
 export function start(r,nodeId){
  const chart=chartFor(r),node=chart.find(n=>n.id===nodeId),id=node?.encounter??nodeId
- if(node?.type!=='battle'||parseInt(id)!==r.step||!reachable(r,chart).includes(nodeId))throw Error('경로 오류')
+ if(node?.type!=='battle'||(r.stageMap!==1&&parseInt(id)!==r.step)||!reachable(r,chart).includes(nodeId))throw Error('경로 오류')
  r.id=id;r.attempt++
  const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
  const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
  const s=createGame(catalog,[deck(r.hero,r.deck),deck(other,e.deck)],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,startingHealth:e.hp,skipOpeningCoin:true}]})
  if(!r.retry)r.trail.push(nodeId)
+ if(r.stageMap===1)r.protect=0
  r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
 }
 export function act(r,a,runtime){
@@ -36,8 +41,12 @@ export function act(r,a,runtime){
 export function finish(r,winner){
  if(r.page!=='battle')return
  const e=enemy(r)
- const earnsReward=r.step<12 && winner!==null && (winner===0 || (e.type!=='보스' && r.lives>1))
- const nextReward=earnsReward ? prepareReward(r,models[r.hero]??=model(r.hero),Math.ceil(r.step/4)+e.type,random(seed(r,17))) : null
+ const staged=r.stageMap===1
+ const final=staged?e.type==='보스':r.step===12
+ const rank=staged?chartFor(r).find(node=>node.id===r.trail.at(-1)).rank:0
+ const zone=staged?(rank<6?1:rank<11?2:3):Math.ceil(r.step/4)
+ const earnsReward=!final && winner!==null && (winner===0 || (e.type!=='보스' && r.lives>1))
+ const nextReward=earnsReward ? prepareReward(r,models[r.hero]??=model(r.hero),zone+e.type,random(seed(r,17))) : null
  const gold=winner===0?economy.victory[e.type]:0
  r.gold+=gold
  r.log.push({id:r.id,winner,gold,turn:Math.ceil(r.s.turn/2)})
@@ -46,7 +55,7 @@ export function finish(r,winner){
  r.retry=winner===null||winner===1&&e.type==='보스'
  if(!r.lives)r.page='lost'
  else if(r.retry)r.page='map'
- else if(r.step===12)r.page='won'
+ else if(final)r.page='won'
  else Object.assign(r,nextReward)
 }
 export function take(r,k,removed=[]){
@@ -55,12 +64,12 @@ export function take(r,k,removed=[]){
  if(removed.length!==Math.max(0,r.deck.length+group.length-36)||new Set(removed).size!==removed.length||removed.some(i=>!r.deck[i]))throw Error('교체 수 오류')
  r.deck=r.deck.filter((_,i)=>!removed.includes(i)).concat(group)
  r.protect=group.length;delete r.offer;delete r.rewardDetail;delete r.tag
- if([2,3].includes(r.step%4))r.page='camp'
+ if(r.stageMap!==1&&[2,3].includes(r.step%4))r.page='camp'
  else advance(r)
 }
-function advance(r){r.page='map';r.step++;r.attempt=0;r.retry=false;r.protect=0}
+function advance(r){r.page='map';r.step++;r.attempt=0;r.retry=false;if(r.stageMap!==1)r.protect=0}
 export function options(r,i){
- if(r.step%4!==3||i>=r.deck.length-r.protect)return []
+ if((r.stageMap!==1&&r.step%4!==3)||i>=r.deck.length-r.protect)return []
  const rand=random(seed(r,43+i)),c=card(r.deck[i])
  return cards.filter(x=>['neutral',r.hero].includes(x.hero)&&x.id!==r.deck[i]&&x.tier===byId.get(r.deck[i]).tier)
  .map(x=>[Math.abs(c.cost-card(x.id).cost)+rand(),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1])
@@ -73,7 +82,8 @@ export function camp(r,i=-1,to){
   else if(!to&&r.deck.length>12)r.deck.splice(i,1)
   else throw Error('정비 오류')
  }
- advance(r)
+ if(r.stageMap===1){r.page='map';r.protect=0}
+ else advance(r)
 }
 export function legal(s,actor=0){
  return candidates(s,actor).filter(a=>{try{applyAction(s,actor,a);return true}catch(e){if(e instanceof RuleError)return false;throw e}})
