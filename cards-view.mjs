@@ -10,6 +10,10 @@ const effect=c=>c.detailDescription||c.description||'기본 '+types[c.kind]
 const tierByKey=new Map([...byId.values()].map(c=>[c.key,c.tier]))
 export const tierForCard=key=>tierByKey.get(key)
 const tierMark=tier=>'<span class="wr-tier" data-tier="'+tier+'" aria-label="'+tier+'단계">T'+tier+'</span>'
+export function cardNameplate(c){
+ const tier=tierForCard(c.id),name=html(displayCardName(c))
+ return tier===undefined?'<strong>'+name+'</strong>':'<strong class="wr-nameplate" data-tier="'+tier+'">'+name+'</strong>'
+}
 const cost=c=>'<span class="list-mana" aria-label="'+c.cost+'마나">'+c.cost+'</span>'
 
 export function cardFacts(id){
@@ -55,7 +59,7 @@ export function rewardPackName(run,index){
 export function rewardCard(id){
  const c=card(id),meta=byId.get(id)
  return '<span class="paint offer-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
-  '<span class="offer-copy"><strong>'+html(displayCardName(c))+'</strong>'+
+  '<span class="offer-copy">'+cardNameplate(c)+
   '<span class="offer-meta">'+cost(c)+tierMark(meta.tier)+'</span></span>'
 }
 
@@ -67,7 +71,7 @@ export function deckList(ids){
  return '<div class="deck-list">'+sorted.map(id=>{
   const c=card(id),n=counts.get(id)
   return '<details class="deck-entry" name="adventure-deck-entry"><summary>'+cost(c)+
-   '<span class="deck-title"><strong>'+html(displayCardName(c))+'</strong>'+tierMark(byId.get(id).tier)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+
+   '<span class="deck-title">'+cardNameplate(c)+tierMark(byId.get(id).tier)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+
    cardFacts(id)+'</details>'
  }).join('')+'</div>'
 }

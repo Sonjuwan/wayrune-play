@@ -6,7 +6,7 @@ import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {deckList,rewardCard,rewardPackName} from './cards-view.mjs'
+import {cardNameplate,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
 import {protectGameTouches} from './battle-screen.mjs'
 protectGameTouches(document)
@@ -101,7 +101,7 @@ const sigil=h=>picture('hero-'+h,'icon')
 function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
 function info(c,cost=c.cost,tier){
  const type={minion:'하수인',weapon:'무기',spell:'주문',secret:'비밀',coin:'동전'}[c.kind]
- return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i><strong>'+displayCardName(c)+'</strong></span><small>'+type+(tier!=null?' · '+tier+'단계':'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+(c.description||'기본 '+type)+'</span>'
+ return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i>'+cardNameplate(c)+'</span><small>'+type+(tier!=null?' · '+tier+'단계':'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+(c.description||'기본 '+type)+'</span>'
 }
 const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
@@ -267,7 +267,7 @@ function edit(over=false){
  function choose(i){
   if(over){if(selected.length<n||selected.includes(i))toggle(i);return}
   const swap=g.options(r,i)
-  show('<h2>'+displayCardName(g.card(r.deck[i]))+'</h2>'+btn('한 장 제거',r.deck.length>12?()=>{g.camp(r,i);commit()}:null,'gold')+(swap.length?'<h3>또는 한 장과 교체</h3><div class="grid">'+swap.map(x=>btn(tile(x),()=>{g.camp(r,i,x);commit()},'card')).join('')+'</div>':''))
+  show('<h2>'+cardNameplate(g.card(r.deck[i]))+'</h2>'+btn('한 장 제거',r.deck.length>12?()=>{g.camp(r,i);commit()}:null,'gold')+(swap.length?'<h3>또는 한 장과 교체</h3><div class="grid">'+swap.map(x=>btn(tile(x),()=>{g.camp(r,i,x);commit()},'card')).join('')+'</div>':''))
  }
  return title(r.deck.length+' / 36장',over?'기존 카드 '+n+'장 교체':(r.stageMap===1||r.step%4===3)?'제거 또는 교체':'덱 정비',over?'받을 카드　'+r.offer[group].map(x=>displayCardName(g.card(x))).join(' · '):'기존 카드 한 장을 고르세요. 방금 받은 카드는 보호됩니다.')+
  '<div class="center sticky">'+(over?btn('선택 취소',()=>{group=-1;selected=[];render()})+btn(selected.length+' / '+n+' 교체 확정',selected.length===n?()=>{g.take(r,group,selected);commit()}:null,'gold'):btn('그대로 출발',()=>{g.camp(r);commit()},'gold'))+'</div><div class="grid">'+r.deck.map((x,i)=>btn(tile(x),i>=r.deck.length-r.protect?null:()=>choose(i),'card '+(selected.includes(i)?'picked':''))).join('')+'</div>'
