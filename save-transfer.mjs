@@ -25,6 +25,11 @@ export function readTransfer(text){
     !['map','battle','loot','camp','lost','won'].includes(r.page)||!Array.isArray(r.log)||
     r.log.some(x=>!x||!enemies.some(e=>e.id===x.id)||!Number.isInteger(x.turn)||![0,1,null].includes(x.winner)))invalid()
  if(r.tag!=null&&typeof r.tag!=='string'||r.retry&&!enemies.some(x=>x.id===r.id))invalid()
+ if(r.rewardHistory!=null && (!Array.isArray(r.rewardHistory) || r.rewardHistory.length>33 ||
+    !r.rewardHistory.every(key=>typeof key==='string' && key.split('|').length===3 && validCards(key.split('|')))))invalid()
+ if(r.rewardDetail?.slots!=null && (!Array.isArray(r.rewardDetail.slots) || r.rewardDetail.slots.length!==3 ||
+    r.rewardDetail.slots.some(s=>!s || !['strong','medium','none'].includes(s.kind) ||
+      s.kind==='none'&&!['plain','concept'].includes(s.type))))invalid()
  if(r.page==='loot'&&(!Array.isArray(r.offer)||r.offer.length!==3||!r.offer.every(ids=>validCards(ids)&&ids.length===3)))invalid()
  try{
   const result=restore(save(r))

@@ -3,7 +3,7 @@ import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
 import {candidates} from './simulate.mjs'
 import {preview} from './intent.mjs'
 import {raw,enemies} from './data.mjs'
-import {rules,byId,cards,model,random} from './offers.mjs'
+import {rules,byId,cards,model,random,prepareReward,recoverOffer} from './offers.mjs'
 export {byId,cards,enemies,candidates}
 export const names={warrior:'전사',hunter:'사냥꾼',mage:'마법사',rogue:'도적',druid:'드루이드',priest:'사제',warlock:'흑마법사',paladin:'성기사',shaman:'주술사'}
 const catalog=createCatalog(raw),pool=cards.map(c=>c.key),models={}
@@ -11,7 +11,7 @@ export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
 export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0})
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
-export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return r}
+export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return recoverOffer(r)}
 const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
 export function start(r,id){
  if(r.page!=='map'||parseInt(id)!==r.step||r.retry&&r.id!==id)throw Error('경로 오류')
@@ -32,6 +32,8 @@ export function act(r,a,runtime){
 export function finish(r,winner){
  if(r.page!=='battle')return
  const e=enemy(r)
+ const earnsReward=r.step<12 && winner!==null && (winner===0 || (e.type!=='보스' && r.lives>1))
+ const nextReward=earnsReward ? prepareReward(r,models[r.hero]??=model(r.hero),Math.ceil(r.step/4)+e.type,random(seed(r,17))) : null
  r.log.push({id:r.id,winner,turn:Math.ceil(r.s.turn/2)})
  delete r.s
  if(winner===1)r.lives--
@@ -39,18 +41,14 @@ export function finish(r,winner){
  if(!r.lives)r.page='lost'
  else if(r.retry)r.page='map'
  else if(r.step===12)r.page='won'
- else{
-  const m=models[r.hero]??=model(r.hero)
-  const o=m.offer(Math.ceil(r.step/4)+e.type,r.deck.map(i=>byId.get(i)),random(seed(r,17)))
-  r.offer=['A','B','C'].map(k=>o[k].map(c=>c.id));r.tag=o.tag;r.page='loot'
- }
+ else Object.assign(r,nextReward)
 }
 export function take(r,k,removed=[]){
  if(r.page!=='loot')return
  const group=k===-1?[]:r.offer[k]
  if(removed.length!==Math.max(0,r.deck.length+group.length-36)||new Set(removed).size!==removed.length||removed.some(i=>!r.deck[i]))throw Error('교체 수 오류')
  r.deck=r.deck.filter((_,i)=>!removed.includes(i)).concat(group)
- r.protect=group.length;delete r.offer
+ r.protect=group.length;delete r.offer;delete r.rewardDetail;delete r.tag
  if([2,3].includes(r.step%4))r.page='camp'
  else advance(r)
 }

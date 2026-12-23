@@ -43,7 +43,7 @@ function settings(page='audio'){
 import {ids} from './art.mjs'
 import * as g from './game.mjs'
 import {getHeroPower} from './hero-powers.mjs'
-import {rules} from './offers.mjs'
+import {concepts,rules} from './offers.mjs'
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),key='wayrune.adventure.040'
 let r=null,actions=[],selected=[],group=-1,toast,storage=true
 let screen='home',unreadable=false,lastStored=null
@@ -87,13 +87,13 @@ const regions=['나루 초소','종루 시장','성문 고원']
 function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
 function info(c,cost=c.cost,tier){
  const type={minion:'하수인',weapon:'무기',spell:'주문',secret:'비밀',coin:'동전'}[c.kind]
- return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i><strong>'+displayCardName(c)+'</strong></span><small>'+type+(tier?' · '+tier+'단계':'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+(c.description||'기본 '+type)+'</span>'
+ return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i><strong>'+displayCardName(c)+'</strong></span><small>'+type+(tier!=null?' · '+tier+'단계':'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+(c.description||'기본 '+type)+'</span>'
 }
 const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T1~T4 단계를 확인하세요. 카드를 한 번 누르면 전체 효과가 표시됩니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 한 번 누르면 전체 효과가 표시됩니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next){
  modal.close()
  screen=next
@@ -208,8 +208,7 @@ function map(){
  return '<div class="stage-head"><div><small>지역 '+region+' · '+r.step+'/12전'+(r.retry?' · 재도전':'')+
   '</small><h1>'+regions[region-1]+'</h1></div><div class="road" aria-label="모험 진행">'+road+'</div></div>'+
   '<section class="route-options" aria-label="상대 선택">'+routes.map(e=>{
-   const chance=100-rules.weights[region+e.type][0]
-   const reward=r.step===12?'승리 시 모험 완주':'묶음당 2단계 이상 <b>'+chance+'%</b>'
+   const reward=r.step===12?'승리 시 모험 완주':'보상 3묶음 · 강한/약한/무연계 각 ⅓'
    const strategy=()=>show('<h2>'+e.name+'</h2><p>'+e.plan+'</p><h3>대응</h3><p>'+e.counter+'</p>','route-sheet')
    // Summarize the approved encounter data, not a separate set of rules.
    const trait=e.type==='정예'?e.plan.split('. ').slice(1).join('. '):e.plan.split('. ')[0]
@@ -222,7 +221,8 @@ function map(){
 function loot(){
  if(group>=0)return edit(true)
  const skip=()=>confirmDo('이번 보상을 건너뛸까요?',()=>{g.take(r,-1);commit()})
- const labels=[r.tag+' 중심','연계 강화','자유 조합']
+ const labels=['테마 묶음','연계 강화','자유 조합']
+ const strength={strong:'강한 연계',medium:'약한 연계',none:'무연계'}
  return '<div class="stage-head"><div><small>'+r.step+'전 '+result()+' · 한 묶음 3장</small><h1>카드 묶음 선택</h1></div>'+
   btn('보상 건너뛰기',skip,'skip-loot')+'</div><section class="bundle-offers" aria-label="보상 묶음">'+r.offer.map((ids,k)=>{
    const inspect=id=>show('<h2>'+displayCardName(g.card(id))+'</h2>'+cardFacts(id),'card-reader')
@@ -231,7 +231,10 @@ function loot(){
     if(r.deck.length>33){group=k;selected=[];render();window.scrollTo(0,0)}
     else{g.take(r,k);commit()}
    }
-   return '<article class="reward-pack"><h2>'+labels[k]+'</h2><div class="offer-cards">'+
+   const slot=r.rewardDetail?.slots?.[k],total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
+   const label=slot && Object.hasOwn(strength,slot.kind) ? strength[slot.kind] : labels[k]
+   const theme=slot?.kind==='none' ? (slot.type==='concept' && Object.hasOwn(concepts,slot.concept)?concepts[slot.concept]:'일반형') : ''
+   return '<article class="reward-pack"><h2>'+label+(theme?' · '+theme:'')+' · 합 '+total+'</h2><div class="offer-cards">'+
     ids.map(id=>btn(rewardCard(id),()=>inspect(id),'offer-card')).join('')+'</div>'+
     btn('이 묶음 받기',claim,'gold claim-pack')+'</article>'
   }).join('')+'</section>'
