@@ -194,3 +194,30 @@ body.in-duel>#notice:not(:empty) {display:block!important;position:fixed;z-index
  .route-card .route-trait{grid-column:1/-1}
  .route-card .route-actions button{min-height:36px}
 }
+
+/* D117/D118 — illustration-first rewards; literal tier labels are authoritative. */
+.wr-tier{--tier-edge:#a6a9ad;--tier-bg:#343c43;display:inline-flex;flex:none;align-items:center;justify-content:center;min-width:2.15em;padding:.14em .4em;border:1px solid var(--tier-edge);border-radius:5px;background:var(--tier-bg);color:#fff;font:800 .82rem/1.12 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;box-sizing:border-box}
+.wr-tier[data-tier="2"]{--tier-edge:#82c6ff;--tier-bg:#20517e}
+.wr-tier[data-tier="3"]{--tier-edge:#d2a6ff;--tier-bg:#623b87}
+.wr-tier[data-tier="4"]{--tier-edge:#ffd47b;--tier-bg:#795021}
+.deck-title{display:flex;min-width:0;align-items:center;gap:6px;flex-wrap:wrap}
+.deck-title strong{min-width:0}
+.offer-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;padding:4px 6px}
+.offer-art{width:clamp(46px,9dvh,78px);aspect-ratio:1;border:1px solid #88795a;border-radius:5px;background-color:#161718;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}
+.offer-copy{display:grid;gap:3px;min-width:0}
+.offer-copy strong{word-break:keep-all;overflow-wrap:anywhere}
+.offer-meta{display:flex;align-items:center;gap:6px}
+.offer-meta .list-mana{width:1.45rem;height:1.45rem;font-size:.82rem}
+.card-facts .detail-art,.thumbnail{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#171719}
+.card-facts .detail-art{aspect-ratio:1}
+.card-facts .card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.sheet.card-reader .card-effect{white-space:pre-wrap}
+@media(orientation:landscape) and (max-height:540px){
+ .offer-card{padding:3px 5px;gap:5px;min-height:42px}
+ .offer-art{width:clamp(27px,10.3dvh,44px)}
+ .offer-copy{gap:2px}
+ .offer-copy strong{font:750 clamp(10px,3.65dvh,14px)/1.13 system-ui;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ .offer-meta{gap:4px}
+ .offer-meta .list-mana{width:1.05rem;height:1.05rem;font-size:.7rem}
+ .offer-meta .wr-tier{font-size:.7rem;padding:.06em .32em}
+}
