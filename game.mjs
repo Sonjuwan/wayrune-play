@@ -1,24 +1,27 @@
+import {economy,reachable,restoreJourney} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
 import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
 import {candidates} from './simulate.mjs'
 import {preview} from './intent.mjs'
 import {raw,enemies} from './data.mjs'
 import {rules,byId,cards,model,random,prepareReward,recoverOffer} from './offers.mjs'
+export {chartFor,reachable,visitStop,leaveShop} from './journey.mjs'
 export {byId,cards,enemies,candidates}
 export const names={warrior:'전사',hunter:'사냥꾼',mage:'마법사',rogue:'도적',druid:'드루이드',priest:'사제',warlock:'흑마법사',paladin:'성기사',shaman:'주술사'}
 const catalog=createCatalog(raw),pool=cards.map(c=>c.key),models={}
 export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
-export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0})
+export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[]})
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
-export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return recoverOffer(r)}
+export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return restoreJourney(recoverOffer(r))}
 const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
 export function start(r,id){
- if(r.page!=='map'||parseInt(id)!==r.step||r.retry&&r.id!==id)throw Error('경로 오류')
+ if(parseInt(id)!==r.step||!reachable(r).includes(id))throw Error('경로 오류')
  r.id=id;r.attempt++
  const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
  const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
  const s=createGame(catalog,[deck(r.hero,r.deck),deck(other,e.deck)],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,startingHealth:e.hp,skipOpeningCoin:true}]})
+ if(!r.retry)r.trail.push(id)
  r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
 }
 export function act(r,a,runtime){
@@ -34,7 +37,9 @@ export function finish(r,winner){
  const e=enemy(r)
  const earnsReward=r.step<12 && winner!==null && (winner===0 || (e.type!=='보스' && r.lives>1))
  const nextReward=earnsReward ? prepareReward(r,models[r.hero]??=model(r.hero),Math.ceil(r.step/4)+e.type,random(seed(r,17))) : null
- r.log.push({id:r.id,winner,turn:Math.ceil(r.s.turn/2)})
+ const gold=winner===0?economy.victory[e.type]:0
+ r.gold+=gold
+ r.log.push({id:r.id,winner,gold,turn:Math.ceil(r.s.turn/2)})
  delete r.s
  if(winner===1)r.lives--
  r.retry=winner===null||winner===1&&e.type==='보스'

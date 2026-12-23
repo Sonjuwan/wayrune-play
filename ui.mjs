@@ -1,3 +1,5 @@
+import {economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
+import {journeyMap,roomDetails} from './journey-view.mjs'
 import {installation,guide,gameURL} from './install.mjs'
 import {mainMenu,classMenu,updates,icon,ended,version} from './menu.mjs'
 import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
@@ -55,8 +57,8 @@ function loadRun(){
  try{
   const raw=localStorage.getItem(key)
   const saved=raw?g.restore(raw):null
-  if(raw&&(!saved||!Object.hasOwn(g.names,saved.hero)||!Array.isArray(saved.deck)||!Array.isArray(saved.log)||!Number.isInteger(saved.step)||!Number.isInteger(saved.lives)
-    ||!['map','loot','camp','won','lost','battle'].includes(saved.page)||saved.page==='battle'&&!saved.s))throw Error('저장 오류')
+  if(raw&&(!saved||!Array.isArray(saved.log)||!validJourney(saved)||!Object.hasOwn(g.names,saved.hero)||!Array.isArray(saved.deck)||!Number.isInteger(saved.step)||!Number.isInteger(saved.lives)
+    ||!['map','loot','shop','camp','won','lost','battle'].includes(saved.page)||saved.page==='battle'&&!saved.s))throw Error('저장 오류')
   r=saved;lastStored=raw;storage=true;unreadable=false
  }catch{storage=false;unreadable=true}
 }
@@ -88,7 +90,6 @@ document.addEventListener('click',ev=>{
 
 const tips=['방어도 +2','적 영웅에게 피해 2','대상에게 피해 1','1/2 단검 장착','이번 턴 공격력 +1, 방어도 +1','대상의 생명력 2 회복','카드 1장 뽑고 자신에게 피해 2','1/1 보병 소환','무작위 기본 토템 소환']
 const sigil=h=>picture('hero-'+h,'icon')
-const regions=['나루 초소','종루 시장','성문 고원']
 function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
 function info(c,cost=c.cost,tier){
  const type={minion:'하수인',weapon:'무기',spell:'주문',secret:'비밀',coin:'동전'}[c.kind]
@@ -98,7 +99,7 @@ const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>총 12전입니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>세 지역의 연결된 길을 따라 총 12전을 치릅니다. 지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 상점으로 이어지는 경로에서만 골드를 써서 카드를 구입하거나 제거할 수 있습니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next){
  modal.close()
  screen=next
@@ -106,7 +107,7 @@ function go(next){
  window.scrollTo(0,0)
 }
 function header(){
- return '<header class="run-head">'+btn(icon('home')+'메인 메뉴',()=>go('home'),'home-btn')+'<div class="tools"><span class="life">'+'♥'.repeat(r.lives)+'</span>'+
+ return '<header class="run-head">'+btn(icon('home')+'메인 메뉴',()=>go('home'),'home-btn')+'<div class="tools"><b class="purse">'+r.gold+'골드</b><span class="life">'+'♥'.repeat(r.lives)+'</span>'+
  btn(g.names[r.hero]+' · '+r.deck.length+'장',()=>show(deck(),'deck-sheet'))+btn('설정',settings)+btn('도움말',help)+'</div></header>'
 }
 function heroDetails(h,name,ability,tip){
@@ -206,33 +207,40 @@ function warning(){
 }
 const result=()=>['승리','패배'][r.log.at(-1)?.winner]||'무승부'
 function map(){
- const region=Math.ceil(r.step/4)
- const road=Array.from({length:12},(_,i)=>'<span class="'+(i+1===r.step?'now':i<r.step?'done':'')+'"'+
-  (i+1===r.step?' aria-current="step"':'')+'>'+(i<r.step-1?'✓':i%4===3?'♛':i+1)+'</span>').join('')
- const routes=g.enemies.filter(e=>parseInt(e.id)===r.step&&(!r.retry||e.id===r.id))
- return '<div class="stage-head"><div><small>지역 '+region+' · '+r.step+'/12전'+(r.retry?' · 재도전':'')+
-  '</small><h1>'+regions[region-1]+'</h1></div><div class="road" aria-label="모험 진행">'+road+'</div></div>'+
-  '<section class="route-options" aria-label="상대 선택">'+routes.map(e=>{
-   const reward=r.step===12?'승리 시 모험 완주':'보상 3묶음 · 강한/약한/무연계 각 ⅓'
-   const strategy=()=>show('<h2>'+e.name+'</h2><p>'+e.plan+'</p><h3>대응</h3><p>'+e.counter+'</p>','route-sheet')
-   // Summarize the approved encounter data, not a separate set of rules.
-   const trait=e.type==='정예'?e.plan.split('. ').slice(1).join('. '):e.plan.split('. ')[0]
-   return '<article class="route-card"><small>'+e.type+' · '+e.hero+'</small><h2>'+e.name+'</h2>'+
-    '<div class="route-stats"><span>체력 <b>'+e.hp+'</b></span><span>덱 <b>'+e.deck.length+'장</b></span></div>'+
-    '<p class="route-reward">'+reward+'</p><p class="route-trait" data-elite="'+(e.type==='정예')+'"><b>'+(e.type==='정예'?'특수 기믹':'전투 특성')+'</b> '+trait+'</p><div class="route-actions">'+btn('공략 보기',strategy,'route-guide')+
-    btn(r.retry?'다시 도전':e.type+'전 시작',()=>{g.start(r,e.id);freshBattle=true;commit()},'gold')+'</div></article>'
-  }).join('')+'</section>'
+ function enter(n){
+  if(n.type==='battle'){g.start(r,n.id);freshBattle=true}
+  else visitStop(r,n.id)
+  commit()
+  if(n.type==='supply')notify('보급소에서 '+economy.supply+'골드를 받았어요.')
+ }
+ return journeyMap(r,{btn,inspect:(n,can,status)=>show(roomDetails(r,n,can,status,{btn,enter}),'route-sheet')})
+}
+function readCard(id){
+ show('<div class="reward-reader-face"></div>','reward-reader')
+ modal.setAttribute('aria-label',displayCardName(g.card(id))+' 확대 카드')
+ releaseReader=mountRewardFace(modal.querySelector('.reward-reader-face'),id)
+}
+function shop(){
+ const {stock,sold,removed}=r.shop
+ const service=()=>{
+  show('<h2>제거할 카드 선택</h2><p>카드 한 장을 덱에서 빼면 '+economy.remove+'골드를 지불해요.</p><div class="grid">'+r.deck.map((id,i)=>
+   btn(tile(id),()=>confirmDo(displayCardName(g.card(id))+' 한 장을 제거할까요?',()=>{removeAtShop(r,i);commit()},economy.remove+'골드로 제거'),'card')).join('')+'</div>','shop-removal')
+ }
+ return '<div class="stage-head"><div><small>모험 상점</small><h1>길목 상점</h1></div>'+btn('상점 떠나기',()=>{leaveShop(r);commit()},'exit-shop')+'</div>'+
+  '<section class="shop-shelf" aria-label="판매 카드">'+stock.map((id,i)=>{
+   const price=economy.prices[i],gone=sold.includes(id),full=r.deck.length>=36
+   const reason=gone?'판매 완료':full?'덱 가득 참':r.gold<price?'골드 부족':'구입'
+   return '<article class="shop-item">'+btn(rewardCard(id),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')+
+    btn(reason+(gone?'':' · '+price+'골드'),!gone&&!full&&r.gold>=price?()=>{buyCard(r,id);commit();notify(displayCardName(g.card(id))+' 한 장을 덱에 넣었어요.')}:null,'gold buy-card')+'</article>'
+  }).join('')+'</section><section class="shop-service"><div><h2>카드 제거</h2><small>이 상점에서 한 번 · 덱 최소 12장</small></div>'+
+   btn(removed?'이용 완료':r.deck.length<=12?'덱 최소 12장':r.gold<economy.remove?'골드 부족':economy.remove+'골드 · 카드 선택',
+    !removed&&r.gold>=economy.remove&&r.deck.length>12?service:null,'remove-card')+'</section>'
 }
 function loot(){
  if(group>=0)return edit(true)
  const skip=()=>confirmDo('이번 보상을 건너뛸까요?',()=>{g.take(r,-1);commit()})
  return '<div class="stage-head"><div><small>'+r.step+'전 '+result()+' · 한 묶음 3장</small><h1>카드 묶음 선택</h1></div>'+
   btn('보상 건너뛰기',skip,'skip-loot')+'</div><section class="bundle-offers" aria-label="보상 묶음">'+r.offer.map((ids,k)=>{
-   const inspect=id=>{
-    show('<div class="reward-reader-face"></div>','reward-reader')
-    modal.setAttribute('aria-label',displayCardName(g.card(id))+' 확대 카드')
-    releaseReader=mountRewardFace(modal.querySelector('.reward-reader-face'),id)
-   }
    const claim=()=>{
     if(r.page!=='loot')return
     if(r.deck.length>33){group=k;selected=[];render();window.scrollTo(0,0)}
@@ -240,7 +248,7 @@ function loot(){
    }
    const total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
    return '<article class="reward-pack"><h2>'+rewardPackName(r,k)+' · 합 '+total+'</h2><div class="offer-cards">'+
-    ids.map(id=>btn(rewardCard(id),()=>inspect(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
+    ids.map(id=>btn(rewardCard(id),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
     btn('이 묶음 받기',claim,'gold claim-pack')+'</article>'
   }).join('')+'</section>'
 }
@@ -274,7 +282,7 @@ function render(){
  }
  app.className=screen==='run'?'run':'lobby '+screen
  app.dataset.page=screen==='run'?(r.page==='loot'&&group>=0?'replace':r.page):screen
- app.innerHTML=warning()+(screen==='run'?header()+({map,loot,camp:edit,lost:over,won:over})[r.page]():lobby())
+ app.innerHTML=warning()+(screen==='run'?header()+({map,shop,loot,camp:edit,lost:over,won:over})[r.page]():lobby())
  modalStart=actions.length
  refreshInstall()
 }

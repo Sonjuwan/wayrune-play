@@ -1,3 +1,4 @@
+import {validJourney} from './journey.mjs'
 import {byId,enemies,names,restore,save} from './game.mjs'
 import {getPlayerView} from './engine.mjs'
 
@@ -22,7 +23,7 @@ export function readTransfer(text){
  if(typeof r.hero!=='string'||!Object.hasOwn(names,r.hero)||!Number.isInteger(r.step)||r.step<1||r.step>12||
     !Number.isInteger(r.lives)||r.lives<0||r.lives>3||!Number.isInteger(r.seed)||
     !Number.isInteger(r.attempt)||r.attempt<0||!Number.isInteger(r.protect)||r.protect<0||r.protect>3||!validCards(r.deck)||r.deck.length<12||r.deck.length>36||
-    !['map','battle','loot','camp','lost','won'].includes(r.page)||!Array.isArray(r.log)||
+    !['map','battle','loot','shop','camp','lost','won'].includes(r.page)||!Array.isArray(r.log)||
     r.log.some(x=>!x||!enemies.some(e=>e.id===x.id)||!Number.isInteger(x.turn)||![0,1,null].includes(x.winner)))invalid()
  if(r.tag!=null&&typeof r.tag!=='string'||r.retry&&!enemies.some(x=>x.id===r.id))invalid()
  if(r.rewardHistory!=null && (!Array.isArray(r.rewardHistory) || r.rewardHistory.length>33 ||
@@ -33,6 +34,7 @@ export function readTransfer(text){
  if(r.page==='loot'&&(!Array.isArray(r.offer)||r.offer.length!==3||!r.offer.every(ids=>validCards(ids)&&ids.length===3)))invalid()
  try{
   const result=restore(save(r))
+  if(!validJourney(result))invalid()
   if(r.page==='battle'){
    if(!enemies.some(x=>x.id===r.id)||!['mulligan','playing'].includes(r.s?.phase)||r.s.players?.length!==2)invalid()
    for(const seat of [0,1])getPlayerView(result.s,seat)
