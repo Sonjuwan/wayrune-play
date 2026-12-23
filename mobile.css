@@ -323,6 +323,25 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 #modal.reward-reader .dismiss{position:absolute;left:50%;right:auto;top:calc(100% + 3px);bottom:auto;transform:translateX(-50%);min-height:30px;white-space:nowrap}
 #modal.reward-reader .reward-reader-face{width:min(305px,78vw,51dvh)}
 
+/* Reading a group and taking it are separate actions. */
+.pack-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pack-actions button{width:100%;min-width:0;min-height:44px;padding:4px;font:700 clamp(11px,1.9vw,16px)/1.16 system-ui;word-break:keep-all}
+#modal.pack-reader{
+ box-sizing:border-box;width:fit-content;max-width:calc(100vw - 12px);max-height:calc(100dvh - 8px);
+ padding:0;overflow:visible;border:1px solid #99815d;border-radius:12px;background:#172a2c;color:#fff0d0
+}
+#modal.pack-reader .sheet-scroll{padding:8px 12px 14px;overflow:visible;max-height:none}
+#modal.pack-reader h2{margin:0 86px 8px 0;min-height:38px;display:flex;align-items:center;font-size:clamp(15px,3dvh,22px)}
+#modal.pack-reader .dismiss{display:flex;align-items:center;justify-content:center;gap:3px;width:auto;height:36px;min-height:36px;padding:0 9px;top:7px;right:8px;border:1px solid #977e52}
+#modal.pack-reader .dismiss span{position:static;clip-path:none;width:auto;height:auto;font:700 14px/1 system-ui}
+#modal.pack-reader .dismiss svg{width:16px;height:16px}
+.pack-faces{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:clamp(7px,1.6vw,18px);padding:2px 2px 6px}
+.pack-face{position:relative;width:min(275px,calc((100vw - 88px)/3),calc((100dvh - 102px)/1.5));aspect-ratio:2/3}
+@media(orientation:portrait){
+ .pack-faces{grid-template-columns:repeat(2,auto);row-gap:14px}
+ .pack-face{width:min(250px,calc((100vw - 65px)/2),calc((100dvh - 132px)/3))}
+ .pack-face:nth-child(3){grid-column:1/-1;justify-self:center}
+}
 .purse,.map-key {color:#ffe29b;font:700 .87rem/1.2 system-ui;white-space:nowrap}
 .trail-board,.shop-shelf,.shop-service {width:100%;max-width:960px;margin-inline:auto;box-sizing:border-box}
 .trail-board {position:relative;isolation:isolate;overflow:hidden;border:1px solid #92744c;border-radius:14px;background:#203333}

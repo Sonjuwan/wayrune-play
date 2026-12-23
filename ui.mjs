@@ -107,7 +107,7 @@ const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+' 지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 상점으로 이어지는 경로에서만 골드를 써서 카드를 구입하거나 제거할 수 있습니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+' 지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 상점으로 이어지는 경로에서만 골드를 써서 카드를 구입하거나 제거할 수 있습니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 승리할 때까지 재도전합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 저장 후 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 행동 가능, 붉은 표식은 적의 예고 대상입니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>각 묶음의 3장 펼쳐보기에서 카드 세 장을 함께 비교하고 닫기로 돌아올 수 있어요. 보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 세 묶음은 각각 강한 연계·약한 연계·무연계 중 하나이며 티어 합은 3·4·5입니다. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next){
  modal.close()
  screen=next
@@ -229,6 +229,14 @@ function readCard(id){
  modal.setAttribute('aria-label',displayCardName(g.card(id))+' 확대 카드')
  releaseReader=mountRewardFace(modal.querySelector('.reward-reader-face'),id)
 }
+function readRewardPack(index){
+ const ids=r.offer[index]
+ show('<h2>'+rewardPackName(r,index)+'</h2><div class="pack-faces">'+
+  ids.map(()=>'<div class="pack-face"></div>').join('')+'</div>','pack-reader')
+ const mounts=[]
+ releaseReader=()=>{for(const unmount of mounts)unmount()}
+ modal.querySelectorAll('.pack-face').forEach((host,i)=>mounts.push(mountRewardFace(host,ids[i])))
+}
 function shop(){
  const {stock,sold,removed}=r.shop
  const service=()=>{
@@ -258,7 +266,8 @@ function loot(){
    const total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
    return '<article class="reward-pack"><h2>'+rewardPackName(r,k)+' · 합 '+total+'</h2><div class="offer-cards">'+
     ids.map(id=>btn(rewardCard(id),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
-    btn('이 묶음 받기',claim,'gold claim-pack')+'</article>'
+    '<div class="pack-actions">'+btn('3장 펼쳐보기',()=>readRewardPack(k),'inspect-pack','aria-haspopup="dialog"')+
+    btn('이 묶음 받기',claim,'gold claim-pack')+'</div></article>'
   }).join('')+'</section>'
 }
 function toggle(i){selected=selected.includes(i)?selected.filter(x=>x!==i):[...selected,i];render()}

@@ -9046,18 +9046,19 @@ body:has(.lobby-main[data-wallpaper]) :is(#solo-app-banner,#solo-game-update,.ro
  #root .classic-table .hidden-hand .opponent-card-slot .card-back{position:absolute!important;display:block;width:100%!important;height:100%!important;inset:0!important;transform:none!important;rotate:none!important;translate:none!important;scale:1!important;filter:sepia(.95) saturate(1.85) hue-rotate(-20deg)}
  #root .classic-table .hidden-hand .compact-hand-count{position:absolute;top:auto;bottom:0;right:1%;left:auto;background:#171723dc;color:#ffedbf;border-radius:6px;padding:2px 6px;z-index:8;font-size:clamp(10px,1.7dvh,16px)}
  #root .classic-table .hidden-hand .card-back-draw-marker{display:none}
- /* Keep the top edge at ~73% and fan the outer cards downward. Never let
-    the overlapping hand box intercept drops on the friendly row. */
+ /* The hand shows the top of a full-size face. The lower parchment may extend
+    past the table, preserving the playable board above it. */
  #root .classic-table .arena-field .own-hand{pointer-events:none!important}
  #root .classic-table .arena-field .own-hand .battle-hand{
-  --rh-hand-gutter:9.8%;--rh-card-width:min(24.5dvh,18.4vw,calc((100cqh - 10px)/1.7));
+  --rh-hand-gutter:9.8%;--rh-card-width:min(26dvh,18.5vw,205px);
   inset:10% var(--rh-hand-gutter) 6px!important;align-items:flex-end!important;pointer-events:none!important
  }
  #root .classic-table .arena-field .own-hand .battle-hand .hand-card-slot{
   align-self:flex-end!important;height:calc(var(--rh-card-width)*1.51)!important;
-  transform-origin:50% 95%;rotate:calc(var(--arc)*7deg);translate:0 0
+  transform-origin:50% 95%;rotate:calc(var(--arc)*10deg)!important;
+  translate:0 calc(var(--rh-card-width)*(.50 + .02 * var(--rise)))!important
  }
- #root .classic-table .arena-field .own-hand .battle-hand .hand-card-slot:not(:first-child){margin-inline-start:min(calc(.042 * var(--rh-card-width)),calc((100cqw - var(--rh-card-width) - 14px)/max(1,var(--hand-count) - 1) - var(--rh-card-width)))!important}
+ #root .classic-table .arena-field .own-hand .battle-hand .hand-card-slot:not(:first-child){margin-inline-start:min(calc(-.10 * var(--rh-card-width)),calc((100cqw - var(--rh-card-width) - 14px)/max(1,var(--hand-count) - 1) - var(--rh-card-width)))!important}
  #root .classic-table .arena-field .own-hand .battle-hand .battle-card{height:calc(var(--rh-card-width)*1.51)!important;width:var(--rh-card-width)!important}
  #root .classic-table .arena-field .own-hand .battle-hand .battle-card .card-copy{display:block;visibility:visible;font-size:clamp(8px,1.71dvh,16px);line-height:1.18}
  #root .duel-screen.preview-compact.phase-playing>.duel-title.compact-title{left:auto!important;right:max(6px,env(safe-area-inset-right))!important}
@@ -9076,10 +9077,14 @@ body:has(.lobby-main[data-wallpaper]) :is(#solo-app-banner,#solo-game-update,.ro
  #root .classic-table{--mini-w:min(15vw,8dvh);--fan-width:39vw;--fan-depth:min(9dvh,21vw)}
  #root .adventure-info{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;line-height:1.2}
  #root .adventure-info b{width:100%;font-size:10px}
- #root .classic-table .own-hand[data-hand-open=true] .battle-hand{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;--hand-w:min(106px,23vw,13dvh);padding:12px 14px 14px;bottom:max(44px,env(safe-area-inset-bottom));gap:0;scrollbar-width:none;scroll-padding-inline:14px}
- #root .classic-table .hand-card-slot+.hand-card-slot{margin-left:-12px}
+ #root .classic-table .own-hand[data-hand-open=true] .battle-hand{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;--hand-w:min(148px,30vw,17dvh);padding:12px 14px 14px;bottom:max(44px,env(safe-area-inset-bottom));gap:0;scrollbar-width:none;scroll-padding-inline:14px}
+ #root .classic-table .hand-card-slot+.hand-card-slot{margin-left:clamp(-48px,-10vw,-24px)}
  #root .classic-table .own-hand .battle-hand .hand-card-slot,
  #root .classic-table .own-hand .battle-hand .hand-card-slot>.battle-card{flex:0 0 var(--hand-w)!important;min-width:0!important;width:var(--hand-w)!important;height:calc(1.5 * var(--hand-w))!important}
+ #root .classic-table .arena-field .own-hand .battle-hand .hand-card-slot{
+  height:calc(var(--hand-w)*1.02)!important;align-self:flex-start!important;overflow:clip
+ }
+ #root .classic-table .arena-field .own-hand .battle-hand .hand-card-slot:has([data-hand-reading=inline]){overflow:visible}
  #root .classic-table .own-hand .battle-hand .card-copy{font-size:clamp(8px,7.8cqi,12px)}
  #root .classic-table .arena-field .own-hand>.folded-hand[aria-expanded=true]{right:8px!important;bottom:max(4px,env(safe-area-inset-bottom))!important;height:36px!important}
  #root .classic-table .hidden-hand .card-back-draw-marker{display:none}
