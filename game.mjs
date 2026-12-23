@@ -101,8 +101,10 @@ function score(s,id){
  const danger=sum(a.board,m=>m.frozenThroughTurn?0:m.attack)+(a.weapon?.attack||0)>=b.health+b.armor&&!b.board.some(m=>m.keywords.includes('taunt')&&!m.silenced)
  return value(b)-value(a)+(strategy[id]?2:0)+(preview(s,id,false)?1:0)-(danger?1000:0)
 }
-export function bot(s,e,stats={}){
- const [depth,width,budget]={일반:[2,4,64],정예:[3,6,180],보스:[4,8,400]}[e.type]
+// The strongest existing search applies to every encounter. The browser may
+// pause between candidates; action ordering and evaluation stay deterministic.
+const depth=4,width=8,budget=400
+export function* searchBot(s,e,stats={}){
  const blind=(_,i)=>({instanceId:'blind'+i,cardId:'recruit',blind:true})
  const base={...s,rng:(s.turn*31337+s.revision)>>>0,history:[],players:s.players.map((p,i)=>({...p,deck:p.deck.map(blind),hand:i?p.hand:p.hand.map(blind),secrets:i?p.secrets:[]}))}
  let beam=[{state:base}],best,used=0
@@ -119,14 +121,26 @@ export function bot(s,e,stats={}){
     if(used>=stop)break
     try{
      const state=applyAction(node,1,a);used++
+     if(state.phase==='finished'&&state.winner===1){
+      stats.used=used
+      return b.first||a
+     }
      const x={state,first:b.first||a,score:score(state,e.id)-d*.001}
      if(!best||best.score<x.score)best=x
      if(state.phase!=='finished'&&state.activePlayer===1)next.push(x)
     }catch(err){if(!(err instanceof RuleError))throw err}
+    yield
    }
   }
   beam=next.sort((a,b)=>b.score-a.score).slice(0,width)
  }
  stats.used=used
  return best?.first||legal(s,1)[0]||end
+}
+
+export function bot(s,e,stats={}){
+ const search=searchBot(s,e,stats)
+ let result
+ do{result=search.next()}while(!result.done)
+ return result.value
 }
