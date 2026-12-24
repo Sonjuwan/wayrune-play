@@ -1,3 +1,4 @@
+import {installedFullscreen} from './install.mjs'
 // The engine counts individual player turns. Adventure records a turn per pair.
 export const adventureTurn=turn=>Math.ceil(turn/2)
 
@@ -144,6 +145,7 @@ export function protectGameTouches(doc){
 
 // Keep the orientation lock across game screens. Native fullscreen exit releases it.
 export async function toggleLandscape(win=window){
+ if(installedFullscreen(win))return '가로 전체화면으로 실행 중이에요.'
  const doc=win.document,orientation=win.screen.orientation
  if(doc.fullscreenElement){
   try{await doc.exitFullscreen();return '전체화면을 종료했어요.'}

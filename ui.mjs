@@ -1,6 +1,6 @@
 import {economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
 import {journeyMap,roomDetails,stageOverview} from './journey-view.mjs'
-import {installation,guide,gameURL} from './install.mjs'
+import {installation,guide,gameURL,installedFullscreen} from './install.mjs'
 import {mainMenu,classMenu,updates,icon,ended,version} from './menu.mjs'
 import {buildParam,checkpoint,compareVersions,resumeParam} from './update.mjs'
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
@@ -34,7 +34,7 @@ function settings(page='audio'){
  let content
  if(page==='audio')content='<div class="options">'+option('게임 소리',sound.battleSoundEnabled()?'켜짐':'꺼짐',()=>sound.setBattleSound(!sound.battleSoundEnabled()))+'</div><div class="volumes">'+volume('효과음',sound.battleSoundVolume(),'effects')+volume('배경음',sound.chapterMusicVolume(),'music')+'</div>'
  else if(page==='effects')content='<div class="options">'+option('전투 속도',speeds[speed],()=>{speed=nextSpeed(speed)})+option('시각 효과',({auto:'자동',economy:'절약',rich:'고화질'})[quality],()=>setBattleFxQuality(({auto:'economy',economy:'rich',rich:'auto'})[quality]))+'</div>'
- else content='<div class="wr-setting-grid">'+btn('가로 전체화면 전환',async()=>notify(await toggleLandscape()))+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit')+'</div>'
+ else content='<div class="wr-setting-grid">'+(installedFullscreen()?'':btn('가로 전체화면 전환',async()=>notify(await toggleLandscape())))+btn('게임 업데이트',openUpdates)+btn('음악 제작자',credits,'music-credit')+'</div>'
  const exit=screen==='run'?btn('게임 나가기',()=>go('home',true),'wr-exit-game'):''
  show('<div class="wr-settings-heading"><h2>설정</h2>'+exit+'</div>'+tabBar+'<section class="wr-main-settings-content">'+content+'</section>','settings wr-tabbed-settings')
  modal.querySelectorAll('.wr-setting-tab').forEach((b,i)=>{b.dataset.settingsTab=tabs[i][0];b.setAttribute('aria-pressed',String(tabs[i][0]===page))})
@@ -138,14 +138,14 @@ function heroDetails(h,name,ability,tip){
  btn('이 직업으로 출발',start,'gold')+'</div>'+deck(rules.starters[h],'시작 덱'),'loadout')
 }
 function screenToggle(){
- if(!document.fullscreenEnabled&&!document.fullscreenElement)return ''
+ if(installedFullscreen()||!document.fullscreenEnabled&&!document.fullscreenElement)return ''
  const isFull=!!document.fullscreenElement
  return btn(icon(isFull?'shrink':'full')+'<span>'+(isFull?'전체 화면 종료':'전체 화면')+'</span>',async()=>{
   notify(await toggleLandscape())
  },'screen-toggle')
 }
 document.addEventListener('fullscreenchange',()=>{
- if(!document.fullscreenElement){try{window.screen.orientation.unlock()}catch{}}
+ if(!document.fullscreenElement&&!installedFullscreen()){try{window.screen.orientation.unlock()}catch{}}
  const b=app.querySelector('.screen-toggle')
  if(b){
   const full=!!document.fullscreenElement

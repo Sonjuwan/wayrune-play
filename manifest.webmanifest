@@ -6,7 +6,7 @@
   "description": "아홉 직업 중 하나를 골라 덱을 키우고 열두 번의 전투에 도전하는 카드 게임",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#071c22",
   "theme_color": "#091b25",

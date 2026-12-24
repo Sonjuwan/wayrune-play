@@ -1,7 +1,10 @@
 // Chrome only allows each install prompt once, in a user gesture.
+export function installedFullscreen(win=window){
+ return !win.document.fullscreenElement&&win.matchMedia('(display-mode: fullscreen)').matches
+}
 export function installation(win,changed){
  const display=win.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
- const launched=()=>display.matches||win.navigator.standalone===true
+ const launched=()=>display.matches||installedFullscreen(win)||win.navigator.standalone===true
  const hosted=!!win.document.querySelector('link[rel="manifest"]')&&win.isSecureContext
  let prompt=null,installed=false,busy=false
  const visible=()=>!installed&&!launched()
