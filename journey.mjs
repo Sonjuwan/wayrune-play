@@ -125,11 +125,13 @@ export function buyCard(r,id){
  const index=r.shop.stock.indexOf(id),price=economy.prices[index]
  if(index<0||r.shop.sold.includes(id))throw Error('구입할 수 없는 카드예요.')
  if(r.gold<price||r.deck.length>=36)throw Error('골드 또는 덱 빈자리를 확인하세요.')
+ recordChoice(r,[id],[],price)
  r.gold-=price;r.deck.push(id);r.shop.sold.push(id);r.protect=0
 }
 export function removeAtShop(r,index){
  if(r.page!=='shop'||r.shop.removed||r.gold<economy.remove||r.deck.length<=12||
     !Number.isInteger(index)||index<0||index>=r.deck.length)throw Error('이 카드를 제거할 수 없어요.')
+ recordChoice(r,[],[r.deck[index]],economy.remove)
  r.gold-=economy.remove;r.deck.splice(index,1);r.shop.removed=true
 }
 export function leaveShop(r){
@@ -146,6 +148,7 @@ export function validJourney(r){
  const atlas=staged?chartFor(r):[1,2,3].flatMap(i=>chartIn(r,i))
  const rooms=new Map(atlas.map(n=>[n.id,n]))
  if(new Set(r.trail).size!==r.trail.length||r.trail.some(id=>!rooms.has(id)))return false
+ if(!validChanges(r,rooms))return false
  for(let i=1;i<r.trail.length;i++){
   const previous=rooms.get(r.trail[i-1]),next=r.trail[i]
   const regionExit=!staged&&previous.type==='battle'&&Number(previous.id)%4===0&&number(Number(previous.id)+1)===next
@@ -167,4 +170,30 @@ export function validJourney(r){
  return last?.type==='shop'&&(staged||last.id==='shop-'+r.step)&&s&&Array.isArray(s.stock)&&s.stock.length===3&&
   s.stock.every((id,i)=>byId.get(id)?.tier===i+1&&[r.hero,'neutral'].includes(byId.get(id).hero))&&
   Array.isArray(s.sold)&&new Set(s.sold).size===s.sold.length&&s.sold.every(id=>s.stock.includes(id))&&typeof s.removed==='boolean'
+}
+
+// Optional, per-run history. Old saves do not contain earlier deck decisions.
+export function recordChoice(r,added,removed,spent=0){
+ if(r.stageMap!==1||!r.trail.length)return
+ const changes=r.deckChanges??=[]
+ changes.push({visit:r.trail.length,added:[...added],removed:[...removed],spent})
+}
+function validChanges(r,rooms){
+ if(r.deckChanges===undefined)return true
+ if(r.stageMap!==1||!Array.isArray(r.deckChanges)||r.deckChanges.length>r.trail.length*4)return false
+ const cards=list=>Array.isArray(list)&&list.length<=3&&list.every(id=>byId.has(id))
+ let last=0,count=0
+ for(const x of r.deckChanges){
+  if(!x||!Number.isInteger(x.visit)||x.visit<1||x.visit<last||x.visit>r.trail.length||
+     !cards(x.added)||!cards(x.removed))return false
+  count=x.visit===last?count+1:1
+  last=x.visit
+  const room=rooms.get(r.trail[last-1]),a=x.added.length,b=x.removed.length
+  if(room.type==='shop'){
+   if(count>4||a+b!==1||x.spent!==(b?economy.remove:economy.prices[byId.get(x.added[0]).tier-1])||!Number.isInteger(x.spent))return false
+  }else if(count>1||x.spent!==0)return false
+  else if(room.type==='camp'){if(!(a===1&&b===1||!a&&b===2))return false}
+  else if(room.type!=='battle'||!(a===3||!a&&!b))return false
+ }
+ return true
 }

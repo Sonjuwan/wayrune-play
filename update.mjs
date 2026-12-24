@@ -61,11 +61,12 @@ export async function prepareRelease(base,release,fetcher,signal,progress){
 
 // Respect another tab's newer save. Only commit an in-memory change on top of
 // the exact checkpoint this tab last read or wrote.
+export class SaveConflict extends Error {}
 export function checkpoint(storage,key,last,current){
  if(current==null)return
  const disk=storage.getItem(key)
  if(disk===current)return
- if(disk!==last)throw Error('다른 탭에서 모험 저장이 바뀌었어요. 해당 탭에서 업데이트해 주세요.')
+ if(disk!==last)throw new SaveConflict('다른 탭에서 모험 저장이 바뀌었어요. 해당 탭에서 업데이트해 주세요.')
  storage.setItem(key,current)
  if(storage.getItem(key)!==current)throw Error('진행 상황을 저장할 수 없어요.')
 }

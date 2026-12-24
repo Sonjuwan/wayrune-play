@@ -26,20 +26,37 @@ export function routeStatus(r,n,chart=chartFor(r)){
  for(const room of chart)if(possible.has(room.id))for(const id of room.next)possible.add(id)
  return possible.has(n.id)?'경로 미리보기':'지나친 갈림길'
 }
-export function journeyMap(r,{btn,inspect,overview}){
+// Minimum and maximum fights, including the selected stop and boss. Retries
+// are not extra rooms. Reverse rank order visits every destination first.
+export function routeRanges(chart){
+ const ranges=new Map()
+ for(const room of [...chart].reverse()){
+  const next=room.next.map(id=>ranges.get(id))
+  const battle=Number(room.type==='battle')
+  ranges.set(room.id,{
+   min:battle+(next.length?Math.min(...next.map(x=>x.min)):0),
+   max:battle+(next.length?Math.max(...next.map(x=>x.max)):0),
+   shop:room.type==='shop'||next.some(x=>x.shop),
+   camp:room.type==='camp'||next.some(x=>x.camp)
+  })
+ }
+ return ranges
+}
+export function journeyMap(r,{btn,inspect,overview,journal}){
  const staged=r.stageMap===1,region=staged?1:Math.ceil(r.step/4),chart=chartFor(r),open=reachable(r,chart)
  const possible=new Set(open)
  for(const n of chart)if(possible.has(n.id))for(const id of n.next)possible.add(id)
- const progress=staged?'1스테이지 · '+r.trail.length+'곳 방문':'지역 '+region+' / 3 · '+r.step+'/12전'
+ const progress=staged?(r.retry?'재도전 · '+(r.attempt+1)+'번째 시도':'1스테이지 · '+r.trail.length+'곳 방문'):'지역 '+region+' / 3 · '+r.step+'/12전'
  const broad=r.roadEdition===2
  const control=broad?btn('전체 지도',()=>overview(),'route-overview-trigger'):'<span class="map-key">금빛 테두리 · 이동 가능</span>'
- return '<div class="stage-head"><div><small>'+progress+'</small><h1>'+regionNames[region-1]+'</h1></div>'+control+'</div>'+
+ return '<div class="stage-head"><div><small>'+progress+'</small><h1>'+regionNames[region-1]+'</h1></div><div class="map-actions">'+
+  (staged&&journal?btn('여정 기록',journal,'journal-trigger'):'')+control+'</div></div>'+
   '<section class="trail-board'+(staged?' stage-one-map':'')+(broad?' branch-map':'')+'" aria-label="지역 경로 지도"><span aria-hidden="true" class="trail-backdrop paint paint'+art['landscape-'+(region-1)]+'"></span><div class="trail-frame">'+roads(chart,r,open,possible,false)+roads(chart,r,open,possible,true)+chart.map(n=>{
    const visited=r.trail.includes(n.id),can=open.includes(n.id),current=r.trail.at(-1)===n.id
    const [lane,rank]=pos(chart,n),name=staged&&n.encounter?enemy(n.encounter).name:label(n),status=routeStatus(r,n,chart)
    const sameRow=chart.filter(other=>other!==n&&other.rank===n.rank)
    const gap=Math.min(1,...sameRow.map(other=>Math.abs(other.lane-n.lane)))
-   return btn('<span class="trail-icon" aria-hidden="true">'+symbols[n.type==='battle'?enemy(n.encounter??n.id).type:n.type]+'</span>'+(visited?'<i aria-hidden="true">✓</i>':''),
+   return btn('<span class="trail-icon" aria-hidden="true">'+symbols[n.type==='battle'?enemy(n.encounter??n.id).type:n.type]+'</span>'+(can&&r.retry?'<i aria-hidden="true">↻</i>':visited?'<i aria-hidden="true">✓</i>':''),
     ()=>inspect(n,can,status),'trail-node '+(can?'available':visited?'visited':possible.has(n.id)?'future':'closed'),
     'data-node="'+n.id+'" style="--lane:'+lane+'%;--rank:'+rank+'%;--node-width:'+(84*gap-2)+'%" aria-label="'+name+' · '+status+'"'+(current?' aria-current="location"':''))
   }).join('')+'</div></section>'
@@ -47,7 +64,7 @@ export function journeyMap(r,{btn,inspect,overview}){
 export function roomDetails(r,n,can,status,{btn,enter}){
  const e=n.type==='battle'?enemy(n.encounter??n.id):null
  const details=e?'<small>'+e.type+'전</small><h2>'+e.name+'</h2>':
-  n.type==='shop'?'<h2>길목 상점</h2><p>카드 세 장을 낱장으로 판매합니다. 덱에서 카드 한 장을 제거할 수도 있어요.</p>':
+  n.type==='shop'?'<h2>길목 상점</h2><p>T1 · T2 · T3 카드가 각각 '+economy.prices.join(' · ')+'골드예요. 한 장 제거는 '+economy.remove+'골드입니다.</p>':
   n.type==='camp'?'<h2>정비소</h2><p>카드 두 장을 제거하거나 한 장을 같은 티어의 카드로 교체합니다. 덱에는 최소 12장이 남아야 합니다.</p>':
   '<h2>보급소</h2><p>이 길로 이동하면 '+economy.supply+'골드를 얻습니다.</p>'
  const action=e?(r.retry?'다시 도전':'전투 시작'):n.type==='shop'?'상점 입장':n.type==='camp'?'덱 정비':'보급 받기'
@@ -64,7 +81,21 @@ export function roomDetails(r,n,can,status,{btn,enter}){
    n.origin===elite.origin?'첫 정예인 '+enemy(elite.encounter).name+'에게 도전할 수 있어요.':'초반 상점과 첫 정예를 지나치게 돼요.'
   landmark='<p><b>첫 갈림길</b> · '+hint+'</p>'
  }
- return details+(e?'':landmark+exits)+(can?btn(action,()=>enter(n),'gold enter-room'):'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
+ let guide=''
+ if(r.stageMap===1&&(can||status==='경로 미리보기')){
+  const path=routeRanges(chart).get(n.id)
+  const range=path.min===path.max?path.min:path.min+'~'+path.max
+  const stops=[path.shop&&'상점',path.camp&&'정비소'].filter(Boolean)
+  const tip=stops.length?stops.join('·')+' 경유 가능':'남은 상점·정비소 없음'
+  const isBoss=e?.type==='보스'
+  const risk=r.lives===1?'마지막 라이프예요. 패배하면 모험이 끝납니다.':
+   isBoss?'패배하면 라이프 1개를 잃고 다시 도전합니다.':''
+  const retry=can&&r.retry?'지난 전투 '+(r.log.at(-1)?.winner===null?'무승부':'패배')+' · '+(r.attempt+1)+'번째 도전 · 라이프 '+r.lives:''
+  guide=(retry?'<p class="retry-info">'+retry+'</p>':'')+
+   (!isBoss?'<p class="route-distance">이곳부터 보스까지 <b>'+range+'전</b> · '+tip+'</p>':'')+
+   (e&&can?'<p class="room-stakes">승리 시 +'+economy.victory[e.type]+'골드'+(risk?'<br><strong>'+risk+'</strong>':'')+'</p>':'')
+ }
+ return details+guide+(r.stageMap===1||!e?landmark+exits:'')+(can?btn(action,()=>enter(n),'gold enter-room'):'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
 }
 
 // Color each reachable subgraph from the first three roads. After a join a
@@ -96,11 +127,11 @@ export function stageOverview(run){
  }
  return '<h2>전체 지도</h2><fieldset class="road-filter"><legend>첫 갈림길에서 이어지는 경로</legend>'+
   ['전체','왼길','가운뎃길','오른길'].map((name,i)=>'<label><input type="radio" name="first-road" value="'+[0,1,2,4][i]+'"'+(i?'':' checked')+'><span>'+name+'</span></label>').join('')+'</fieldset>'+
-  diagram(false)+diagram(true)+'<p class="map-legend">지점을 누르면 상세 정보를 볼 수 있어요. 흰 고리는 현재 위치예요.</p>'
+  diagram(false)+diagram(true)+'<p class="map-legend">● 일반　◆ 정예　♛ 보스　■ 상점　▲ 정비소　▼ 보급소<br>지점을 눌러 길을 확인하세요. 흰 고리는 현재 위치예요.</p>'
 }
 
 // Derive the review from completed encounters. Retries do not advance r.step.
-export function journeyRecord(r){
+export function journeyRecord(r,includeRows=true){
  const count=winner=>r.log.filter(x=>x.winner===winner).length
  const wins=count(0),losses=count(1),draws=count(null)
  const turns=r.log.reduce((n,x)=>n+Number(x.turn),0)
@@ -115,5 +146,35 @@ export function journeyRecord(r){
  }).join('')
  return '<div class="journey-record"><b>총 '+r.log.length+'전 · '+wins+'승 '+losses+'패 '+draws+'무</b>'+
   '<div>정예 '+elites+'승 · 총 '+turns+'턴 · 전투 수입 '+earned+'골드</div></div>'+
-  '<ol class="fight-record" aria-label="전투 기록">'+rows+'</ol>'
+  (includeRows?'<ol class="fight-record" aria-label="전투 기록">'+rows+'</ol>':'')
+}
+
+// One stop can have multiple attempts or purchases. Resolve names only from
+// catalog IDs, never from text in a save file. Pre-v0.35 saves have no choices.
+export function trailRecord(r,name){
+ const rooms=new Map(chartFor(r).map(n=>[n.id,n]))
+ const choices=r.deckChanges??[]
+ let cursor=0
+ const rows=r.trail.map((id,index)=>{
+  const room=rooms.get(id),foe=room.encounter&&enemy(room.encounter)
+  const lines=[]
+  if(foe){
+   while(cursor<r.log.length&&r.log[cursor].id===foe.id){
+    const entry=r.log[cursor++]
+    const result=entry.winner===0?'승리　+'+economy.victory[foe.type]+'골드':
+     entry.winner===1?'패배　−1 라이프':'무승부'
+    lines.push('<span>'+Number(entry.turn)+'턴 · '+result+'</span>')
+    if(entry.winner!==null&&!(entry.winner===1&&foe.type==='보스'))break
+   }
+  }else if(room.type==='supply')lines.push('<span>+'+economy.supply+'골드</span>')
+  for(const x of choices.filter(x=>x.visit===index+1)){
+   const payment=x.spent?' · −'+x.spent+'골드':''
+   if(!x.added.length&&!x.removed.length)lines.push('<span>보상 건너뜀</span>')
+   if(x.removed.length)lines.push('<span class="removed">제거　'+x.removed.map(name).join(' · ')+payment+'</span>')
+   if(x.added.length)lines.push('<span class="added">'+(x.spent?'구입':'획득')+'　'+x.added.map(name).join(' · ')+payment+'</span>')
+  }
+  return '<li><span>'+(index+1)+'</span><div><b>'+(foe?foe.name:label(room))+'</b>'+lines.join('')+'</div></li>'
+ })
+ return rows.length?'<ol reversed class="visit-list">'+rows.reverse().join('')+'</ol>':
+  '<p>첫 전투를 마치면 이곳에 전투 결과와 덱 선택이 기록됩니다.</p>'
 }

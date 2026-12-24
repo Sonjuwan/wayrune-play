@@ -1,5 +1,5 @@
 import {foeCards,encounterDeck} from './encounter-decks.mjs'
-import {chartFor,economy,reachable,restoreJourney,stageSeed} from './journey.mjs'
+import {chartFor,economy,reachable,recordChoice,restoreJourney,stageSeed} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
 import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
 import {candidates} from './simulate.mjs'
@@ -67,8 +67,10 @@ export function finish(r,winner){
 }
 export function take(r,k,removed=[]){
  if(r.page!=='loot')return
+ if(!Number.isInteger(k)||k< -1||k>=r.offer.length||!Array.isArray(removed))throw Error('보상 선택 오류')
  const group=k===-1?[]:r.offer[k]
- if(removed.length!==Math.max(0,r.deck.length+group.length-36)||new Set(removed).size!==removed.length||removed.some(i=>!r.deck[i]))throw Error('교체 수 오류')
+ if(removed.length!==Math.max(0,r.deck.length+group.length-36)||new Set(removed).size!==removed.length||removed.some(i=>!Number.isInteger(i)||!r.deck[i]))throw Error('교체 수 오류')
+ recordChoice(r,group,removed.map(i=>r.deck[i]))
  r.deck=r.deck.filter((_,i)=>!removed.includes(i)).concat(group)
  r.protect=group.length;delete r.offer;delete r.rewardDetail;delete r.tag
  if(r.stageMap!==1&&[2,3].includes(r.step%4))r.page='camp'
@@ -87,9 +89,11 @@ export function camp(r,i=-1,to){
   const eligible=n=>Number.isInteger(n)&&n>=0&&n<r.deck.length-r.protect
   if(Array.isArray(i)){
    if(to!==undefined||i.length!==2||new Set(i).size!==2||!i.every(eligible)||r.deck.length<14)throw Error('제거할 카드 두 장을 고르세요.')
+   recordChoice(r,[],i.map(j=>r.deck[j]))
    r.deck=r.deck.filter((_,index)=>!i.includes(index))
   }else{
    if(!eligible(i)||!to||!options(r,i).includes(to))throw Error('교체할 카드 한 장을 고르세요.')
+   recordChoice(r,[to],[r.deck[i]])
    r.deck[i]=to
   }
   r.page='map';r.protect=0;return

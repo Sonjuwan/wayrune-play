@@ -455,6 +455,49 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 .fight-record :is(small,span){font:500 .83rem/1.4 system-ui;color:#ddc39b}
 .fight-record .win{color:#96e4c2}.fight-record .loss{color:#ffac98}
 
+/* D171 — route decisions and a read-only journal. */
+.map-actions{display:flex;gap:6px;flex:none;align-items:center}
+.map-actions button,.run-record .journal-trigger{min-height:42px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.run-record .journal-trigger{margin-bottom:12px}
+.route-sheet .route-distance,.route-sheet .retry-info{color:#a8e7d5}
+.route-sheet .room-stakes strong{color:#ffce92}
+.route-sheet .enter-room{min-height:44px}
+.sheet.travel-log{width:min(95vw,580px)}
+.travel-log .sheet-scroll>p{color:#d5c5a9;font-size:13px}
+.visit-list{padding:0;margin:8px 0;list-style:none;text-align:left}
+.visit-list li{display:grid;grid-template-columns:32px 1fr;align-items:start;gap:10px;border-top:1px solid #9e7c5655;padding:12px 0}
+.visit-list li>span{border:1px solid #ae925f;background:#352b22;border-radius:50%;text-align:center;color:#fbd99d;line-height:30px;font-size:14px}
+.visit-list li div{display:grid;gap:3px}
+.visit-list div span{font-size:14px;color:#dcd2bb}
+.visit-list .added{color:#afe8ce}.visit-list .removed{color:#ffbda4}
+.run .service-note{max-width:520px;margin:14px auto;text-align:center;color:#ebd6b5}
+.run .sticky{flex-wrap:wrap;gap:6px;padding:5px;backdrop-filter:blur(8px)}
+.run .sticky button{min-height:42px;padding:5px 10px}
+.run .selection-note{flex:1 1 260px;min-width:0;display:grid;gap:2px;font:500 14px/1.35 system-ui;text-align:left}
+.run .selection-note b{color:#a4e7ca}
+.run .card .protect-tag{font-size:13px;color:#723018}
+.run .card[data-slot]:disabled{opacity:.75}
+.run .card[data-slot]{scroll-margin-top:105px}
+@media(max-width:420px){
+ .run[data-page=map] .stage-head{gap:3px}
+ .run[data-page=map] .stage-head small{font-size:12px}
+ .map-actions{gap:4px}
+ .map-actions button{padding:6px;font-size:13px}
+ .selection-note{text-align:center!important}
+}
+
+/* Keep art, exact effect text and the selection state in view together. */
+.run .grid:has([data-slot]),.sheet.shop-removal .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:7px}
+.run .card[data-slot],.sheet.shop-removal .grid .card{
+ display:grid;grid-template-columns:60px minmax(0,1fr);grid-auto-flow:row;gap:3px 9px;
+ padding:7px 9px;align-content:center;min-height:86px
+}
+:is(.run .card[data-slot],.sheet.shop-removal .card) .thumbnail{grid-column:1;grid-row:1 / span 3;height:60px;align-self:center}
+:is(.run .card[data-slot],.sheet.shop-removal .card) :is(.cardhead,small,.desc){grid-column:2;margin:0;min-width:0;line-height:1.36}
+:is(.run .card[data-slot],.sheet.shop-removal .card) .cardhead{flex-wrap:wrap;gap:5px}
+:is(.run .card[data-slot],.sheet.shop-removal .card) .cardhead i{color:#fff}
+.run .card .protect-tag{grid-column:1;grid-row:4;font-size:12px;text-align:center}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}
