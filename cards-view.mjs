@@ -5,7 +5,7 @@ import {displayCardName} from './display.mjs'
 
 const types={minion:'하수인',spell:'주문',weapon:'무기',secret:'비밀',coin:'동전'}
 const escaped={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
-const html=value=>String(value).replace(/[&<>"']/g,ch=>escaped[ch])
+export const html=value=>String(value).replace(/[&<>"']/g,ch=>escaped[ch])
 const effect=c=>c.detailDescription||c.description||'기본 '+types[c.kind]
 const tierByKey=new Map([...byId.values()].map(c=>[c.key,c.tier]))
 export const tierForCard=key=>tierByKey.get(key)
@@ -24,7 +24,7 @@ export function cardFacts(id){
 }
 
 // Keys are the generator's actual supplier/payoff relations. Only display catalog text.
-const synergyNames={
+export const synergyNames={
  방어도:'방어도 활용', 신병:'신병 지원', 할인:'카드 비용 감소', 가속:'마나 가속', 저비용:'저비용 카드 활용',
  공격강화:'공격력 강화', 체력강화:'생명력 강화', 다수전개:'하수인 다수 전개', 아군피해:'아군 피해 활용',
  보호막:'천상의 보호막', 즉시공격:'즉시 공격', 주문할인:'주문 비용 감소', 피해주문:'피해 주문',

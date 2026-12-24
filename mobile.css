@@ -97,7 +97,7 @@ html[data-wr-input="touch"] #root .classic-table [draggable]{-webkit-user-drag:n
 .route-actions {display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:stretch;margin-top:3px}
 .route-actions button,.claim-pack {padding:6px 10px;font-size:.95rem}
 .bundle-offers {grid-template-columns:repeat(3,minmax(0,1fr))}
-.reward-pack {grid-template-rows:auto 1fr auto;gap:9px}
+.reward-pack {grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:9px}
 .reward-pack h2 small{font:600 .76em/1.2 system-ui;color:#ead9b8;white-space:nowrap}
 @media(orientation:landscape) and (max-height:540px){
  .reward-pack h2{display:flex;align-items:baseline}
@@ -519,6 +519,54 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 }
 @keyframes wr-open-gate{from{transform:translateY(0)}to{transform:translateY(-52px)}}
 @keyframes wr-crossing{from{transform:translate(-46px,-11px) scale(.85);transform-origin:275px 85px}to{transform:translate(0) scale(1);transform-origin:275px 85px}}
+
+/* D174 · compare the existing packs without covering the card faces or changing the claim targets. */
+.loot-tools{display:flex;gap:6px;flex:none}
+.run .check-fit{padding:6px 12px;color:#b0f0d9;border-color:#67ac98;background:#13312f;font:700 14px/1.25 system-ui}
+.selection-note .check-fit{justify-self:start;min-height:36px}
+@media(max-width:540px) and (orientation:portrait){
+ .run[data-page=loot] .stage-head{flex-wrap:wrap}
+ .loot-tools{width:100%;justify-content:space-between}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .loot-tools button{padding:4px 7px!important;min-height:36px;font-size:13px!important}
+}
+.sheet.fit-sheet{width:min(96vw,960px);--space:clamp(10px,2.2vw,21px);overflow-wrap:anywhere}
+.fit-sheet h2{margin:0 44px 14px 0}
+.fit-tabs,.fit-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.fit-sheet .fit-tab,.fit-current{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;text-align:left;padding:10px 12px;font:600 14px/1.35 system-ui;min-width:0}
+.fit-tabs .fit-tab[aria-pressed=true]{background:#204939;border-color:#92dbb1;box-shadow:inset 0 -3px #8ddbae}
+.fit-tabs b{flex-basis:100%;color:#ffe0ac;font-size:16px}
+.fit-tab span,.fit-current span,.fit-pairs b{color:#a8e9ce}
+.fit-tab small,.fit-current small,.fit-card small{font:500 13px/1.35 system-ui;color:#e9daba}
+.fit-cost,.fit-loss{margin:9px 0;font-size:14px}
+.fit-loss{color:#ffbb98}
+.fit-card{border:1px solid #947b51;border-radius:9px;background:linear-gradient(145deg,#302923,#231f1f);padding:12px;align-self:start}
+.fit-card summary{cursor:pointer;padding:8px 0;font:600 15px/1.35 system-ui;color:#fff2d9}
+.fit-card summary:focus-visible{outline:2px solid var(--mint)}
+.fit-effect>summary{font-size:17px;color:#ffdc94}
+.fit-card>.offer-art{float:right;margin-left:4px;width:clamp(30px,4vw,44px)}
+.fit-card .fit-pairs{clear:both}
+.fit-card summary span{display:block;color:#b1d9e2;font:500 13px/1.45 system-ui;padding-left:16px}
+.fit-card .card-facts{display:block;padding:4px 7px;background:#0b202a;border-radius:6px;font-size:14px}
+.fit-card .detail-art{display:none}
+.fit-pairs{margin-top:5px;border-top:1px solid #cfb99052;padding-top:6px}
+.fit-pairs b{font-size:13px}
+.fit-pairs details+details{border-top:1px solid #cfb99033}
+.fit-card p,.fit-sheet footer{color:#d5d6ca;margin:6px 0;font:500 13px/1.5 system-ui}
+.fit-sheet footer{text-align:left;margin:12px 0 0;padding:0}
+@media(max-width:700px){
+ .fit-tabs,.fit-list{gap:5px}
+ .fit-sheet .fit-tab,.fit-card{padding:7px}
+ .fit-tabs b,.fit-tab span,.fit-tab small{font-size:12px}
+ .reward-pack .offer-meta{flex-wrap:wrap;gap:2px}
+}
+@media(max-width:550px){
+ .fit-list{grid-template-columns:1fr}
+ .fit-sheet .fit-tab{align-content:start;padding:7px 4px;gap:5px}
+ .fit-tabs b{min-height:2.7em}
+ .fit-card{padding:11px}
+}
 
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
