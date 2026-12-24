@@ -28,10 +28,57 @@ export function planFor(seed, step) {
   return plan
 }
 
-export function model(hero, {connectedMedium = true} = {}) {
+// History contains every displayed group, including skipped rewards.
+function shownCounts(history) {
+  const counts = new Map()
+  for (const key of history) {
+    for (const id of new Set(key.split('|'))) counts.set(id, (counts.get(id) ?? 0) + 1)
+  }
+  return counts
+}
+
+// Each distinct card has one entry in the draw, even if it fits several
+// packs. A new card can still be chosen when its partner is a familiar one.
+function chooseDiversePack(first, more, seen, counts, rand) {
+  const keys = new Set(), byCard = new Map()
+  let leastShown = Infinity
+  function add(candidate) {
+    if (!candidate) return
+    const ids = candidate.group.map(card => card.id)
+    const key = groupKey(ids)
+    if (keys.has(key) || seen.has(key)) return
+    keys.add(key)
+    const unique = [...new Set(ids)]
+    const average = unique.reduce((sum, id) => sum + (counts.get(id) ?? 0), 0) / unique.length
+    for (const id of unique) {
+      const shown = counts.get(id) ?? 0
+      if (shown > leastShown) continue
+      if (shown < leastShown) {
+        byCard.clear()
+        leastShown = shown
+      }
+      let best = byCard.get(id)
+      if (!best || average < best.average) {
+        best = {average, packs:[]}
+        byCard.set(id, best)
+      }
+      if (average === best.average) best.packs.push(candidate)
+    }
+  }
+  add(first)
+  // Bounded work on mobile. The first legal pack remains available even
+  // when every additional draw conflicts with a slot or the run history.
+  for (let i = 0; i < 7; i++) add(more())
+  const entries = [...byCard.values()]
+  const {packs} = entries[Math.floor(rand() * entries.length)]
+  return packs[Math.floor(rand() * packs.length)]
+}
+
+export function model(hero, {connectedMedium = true, spreadExposure = connectedMedium} = {}) {
   const source = indexedModel(hero,{allowStrongPair:true,connectedMedium})
   function offer(row,deck,rand,plan,seen) {
     const draw = source.slotSampler(row,deck)
+    const counts = spreadExposure ? shownCounts(seen) : null
     // Resolve strong themes before medium themes while preserving rolled display positions.
     const order = [...plan.keys()].sort((a,b)=>
       kinds.indexOf(plan[a].kind)-kinds.indexOf(plan[b].kind))
@@ -39,10 +86,14 @@ export function model(hero, {connectedMedium = true} = {}) {
       const slots=Array(3).fill(null), used=new Set(), strongTags=new Set()
       for (const i of order) {
         for (let attempt=0; attempt<96; attempt++) {
-          const candidate=draw(plan[i],used,strongTags,rand)
+          let candidate=draw(plan[i],used,strongTags,rand)
           if (!candidate) continue
+          if (seen.has(groupKey(candidate.group.map(c=>c.id)))) continue
+          if (counts) {
+            const peak = Math.max(...candidate.group.map(c => c.tier))
+            candidate = chooseDiversePack(candidate, () => draw(plan[i],used,strongTags,rand,peak), seen, counts, rand)
+          }
           const ids=candidate.group.map(c=>c.id), key=groupKey(ids)
-          if (seen.has(key)) continue
           candidate.group.forEach(c=>used.add(c))
           const detail={...plan[i]}
           if (candidate.tag) detail.tag=candidate.tag

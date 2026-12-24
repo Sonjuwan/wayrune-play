@@ -181,9 +181,9 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
       [...tags.keys()].some(t => active.has(t)))) : strong
     const index = boss ? neutralWeak : weak
 
-    return function draw(slot, used, strongTags, rand) {
+    return function draw(slot, used, strongTags, rand, fixedPeak) {
       if (slot.kind === 'strong') {
-        const tags = supported.get(choosePeak(supported,weights,rand))
+        const tags = supported.get(fixedPeak ?? choosePeak(supported,weights,rand))
         const tag = pick([...tags.keys()].filter(t => !relevant || active.has(t)),rand)
         const group = pick(tags.get(tag),rand)
         if (group.some(c => used.has(c))) return
@@ -192,7 +192,7 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
         return {group,tag}
       }
       if (slot.kind === 'medium') {
-        const tags = medium.get(choosePeak(medium,weights,rand))
+        const tags = medium.get(fixedPeak ?? choosePeak(medium,weights,rand))
         const available = [...tags.keys()].filter(t => !strongTags.has(t))
         if (!available.length) return
         const pivot = boss ? available.filter(t => !usedTags.has(t)) : []
@@ -204,7 +204,7 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
         return
       }
       const themed = slot.type === 'concept'
-      const peak = choosePeak(themed ? index.themed : index.patterns,weights,rand)
+      const peak = fixedPeak ?? choosePeak(themed ? index.themed : index.patterns,weights,rand)
       const found = weakGroup(index,peak,used,rand,themed)
       if (found && Boolean(found.concept) === themed) return {group:found.C,concept:found.concept}
     }
