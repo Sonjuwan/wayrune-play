@@ -475,6 +475,22 @@ export function makePresentationPlan(before, after, animation) {
         }
         const opened = step.cause === undefined ? undefined : steps[step.cause]?.event;
         const source = opened?.kind === 'causeOpened' ? opened.source : undefined;
+        if (source?.kind === 'secret' && source.cardId === 'tripwire' && visibleSecret?.cardId === source.cardId && (e.kind === 'damage' || e.kind === 'shield' || e.kind === 'prevented') && e.target.kind === 'minion') {
+            const duration = ms(420);
+            frame({
+                secret: {
+                    ...visibleSecret,
+                    flight: {
+                        target: e.target.instanceId,
+                        duration
+                    }
+                }
+            });
+            at += duration;
+            frame({
+                secret: visibleSecret
+            });
+        }
         if (source?.kind === 'minion' && (e.kind === 'damage' || e.kind === 'shield' || e.kind === 'prevented') && (e.target.kind !== 'minion' || e.target.instanceId !== source.instanceId) && room.state && [
             ...room.state.self.board,
             ...room.state.opponent.board

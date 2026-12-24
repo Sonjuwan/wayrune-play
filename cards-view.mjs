@@ -75,8 +75,8 @@ export function deckList(ids){
   displayCardName(card(a)).localeCompare(displayCardName(card(b)),'ko'))
  return '<div class="deck-list">'+sorted.map(id=>{
   const c=card(id),n=counts.get(id)
-  return '<details class="deck-entry" name="adventure-deck-entry"><summary>'+cost(c)+
-   '<span class="deck-title">'+cardNameplate(c)+tierMark(byId.get(id).tier)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+
+  return '<details class="deck-entry" name="adventure-deck-entry"><summary>'+tierMark(byId.get(id).tier)+cost(c)+
+   '<span class="deck-title">'+cardNameplate(c)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+
    cardFacts(id)+'</details>'
  }).join('')+'</div>'
 }
