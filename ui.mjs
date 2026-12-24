@@ -6,7 +6,7 @@ import {buildParam,checkpoint,SaveConflict,compareVersions,resumeParam} from './
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {costOrder,tierMark,cardNameplate,deckStats,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
+import {effectHtml,costOrder,tierMark,cardNameplate,deckStats,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
 import {protectGameTouches,toggleLandscape} from './battle-screen.mjs'
 protectGameTouches(document)
@@ -113,7 +113,7 @@ const sigil=h=>picture('hero-'+h,'icon')
 function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
 function info(c,cost=c.cost,tier){
  const type={minion:'하수인',weapon:'무기',spell:'주문',secret:'비밀',coin:'동전'}[c.kind]
- return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i>'+cardNameplate(c)+'</span><small>'+type+(tier!=null?' · '+tierMark(tier):'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+(c.description||'기본 '+type)+'</span>'
+ return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i>'+cardNameplate(c)+'</span><small>'+type+(tier!=null?' · '+tierMark(tier):'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+effectHtml(c.description||'기본 '+type)+'</span>'
 }
 const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){

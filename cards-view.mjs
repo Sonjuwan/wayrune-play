@@ -20,7 +20,7 @@ export function cardFacts(id){
  const c=card(id),meta=byId.get(id),parts=[c.cost+'마나',types[c.kind],meta.hero==='neutral'?'공용':names[meta.hero]]
  if(c.attack!=null)parts.push('공격력 '+c.attack,(c.health!=null?'생명력 '+c.health:'내구도 '+c.durability))
  return '<div class="card-facts"><span class="paint detail-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
-  '<div><p class="card-meta">'+tierMark(meta.tier)+' '+parts.join(' · ')+'</p><p class="card-effect">'+html(effect(c))+'</p></div></div>'
+  '<div><p class="card-meta">'+tierMark(meta.tier)+' '+parts.join(' · ')+'</p><p class="card-effect">'+effectHtml(effect(c))+'</p></div></div>'
 }
 
 // Keys are the generator's actual supplier/payoff relations. Only display catalog text.
@@ -102,4 +102,15 @@ export function deckList(ids){
    '<span class="deck-title">'+cardNameplate(c)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+
    cardFacts(id)+'</details>'
  }).join('')+'</div>'
+}
+
+// Match text only. A number inside a condition is never evaluated as a forecast.
+const effectPattern=/([+−-]?\d+(?:\/[+−-]?\d+)?%?|전투의 함성|죽음의 메아리|내 턴이 끝날 때|내 턴이 시작될 때|이번 턴|다음 턴|처음으로|때마다|전함|죽메|연계|격노|과부하|도발|천상의 보호막|은신|돌진|질풍|빙결|침묵|주문 공격력)/gu
+export function effectParts(text){
+ return text.split(effectPattern).map((part,i)=>({
+  text:part,mark:i%2===0?'':/\d/.test(part)?'amount':'keyword'
+ })).filter(part=>part.text)
+}
+export function effectHtml(text){
+ return effectParts(text).map(({text,mark})=>mark?'<b class="wr-'+mark+'">'+html(text)+'</b>':html(text)).join('')
 }

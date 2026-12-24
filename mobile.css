@@ -498,6 +498,11 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 :is(.run .card[data-slot],.sheet.shop-removal .card) .cardhead i{color:#fff}
 .run .card .protect-tag{grid-column:1;grid-row:4;font-size:12px;text-align:center}
 
+.card-effect .wr-amount{font-weight:850;color:#ffdb93}
+.card-effect .wr-keyword{font-weight:800;color:#97e6d6}
+.card .desc .wr-amount{font-weight:850;color:#711c10}
+.card .desc .wr-keyword{font-weight:800;color:#073e43}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}

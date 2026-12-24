@@ -295,8 +295,7 @@ export function layoutImpactLabels(groups, width, height) {
             fontSize: large
         });
         for (const impact of group.impacts){
-            const text = impact.kind === 'transform' ? '변이' : defenseImpactLabel(impact);
-            if (text) labels.push({
+            for (const text of statusLabels(impact))labels.push({
                 kind: 'defense',
                 text: maxWidth < 65 && impact.kind === 'shield' ? '보호막−' : maxWidth < 65 && impact.kind === 'shieldGain' ? '보호막+' : text,
                 fontSize: small
@@ -427,7 +426,9 @@ export function impactChanges(before, after, seat, events) {
             if (m.attack !== n.attack || m.maxHealth !== n.maxHealth) result.push({
                 side,
                 target,
-                kind: 'buff'
+                kind: 'buff',
+                attackDelta: n.attack - m.attack,
+                maxDelta: n.maxHealth - m.maxHealth
             });
             if (m.frozenThroughTurn === undefined && n.frozenThroughTurn !== undefined) result.push({
                 side,
@@ -545,7 +546,7 @@ export function projectedSummonX(center, rowWidth, index, count) {
 export function createImpactLabelCache(impacts, width, height) {
     const groups = new Map();
     for (const impact of impacts){
-        if (impact.kind !== 'damage' && impact.kind !== 'heal' && !defenseImpactLabel(impact)) continue;
+        if (impact.kind !== 'damage' && impact.kind !== 'heal' && !statusLabels(impact).length) continue;
         const id = key(impact.target), group = groups.get(id);
         if (group) group.impacts.push(impact);
         else groups.set(id, {
@@ -614,4 +615,17 @@ export function createParticleCache() {
         }
         return particles;
     };
+}
+function statusLabels(hit) {
+    if (hit.kind === 'transform') return [
+        '변이'
+    ];
+    if (hit.kind !== 'buff') return [
+        defenseImpactLabel(hit)
+    ].filter(Boolean);
+    const signed = (n)=>n > 0 ? '+' + n : '−' + Math.abs(n);
+    return [
+        hit.attackDelta ? '공격 ' + signed(hit.attackDelta) : '',
+        hit.maxDelta ? '최대 생명 ' + signed(hit.maxDelta) : ''
+    ].filter(Boolean);
 }
