@@ -1148,7 +1148,7 @@ export function applyAction(state           , actor          , action         , 
             break;
           }
         }else if(choice.handDiscount){
-          const item=largeHandCards(s.catalog,p.hand).find(c=>c.instanceId===card.instanceId);
+          const item=(choice.originalDiscount?p.hand.filter(x=>s.catalog[x.cardId]?.kind==='minion'):largeHandCards(s.catalog,p.hand)).find(c=>c.instanceId===card.instanceId);
           requireRule(item,'선택한 카드가 손패에 없습니다.');
           if(choice.originalDiscount)item.costDiscount=(item.costDiscount??0)+choice.handDiscount;
           else discountHeldCard(s,actor,item,choice.handDiscount);
