@@ -430,6 +430,31 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 .trail-board .trail-node {width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}
 .trail-board .trail-icon {font-size:1.45rem;line-height:1}
 
+/* D168 · route preview uses the same navigation rules as the full-size map. */
+.mini-stop[role=button]{cursor:pointer;outline:none}
+.mini-stop .hit{fill:transparent;stroke:none}
+.mini-stop[aria-disabled=true]{pointer-events:none}
+.mini-stop:focus-visible .hit,.mini-stop[aria-disabled=false]:hover .hit{stroke:#ffe0a0;stroke-width:2;fill:#ffdc7826}
+.route-sheet .back-overview{display:block;margin-top:12px;min-height:44px}
+
+.deck-profile{margin:4px 0 12px;padding:10px 12px;border:1px solid #88704d;border-radius:8px;background:#0a2028;color:#f9ecd4;font:500 13px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.deck-profile>div{display:flex;gap:3px 10px;flex-wrap:wrap;align-items:center}
+.deck-profile>div b{color:#ffdb95;margin-right:auto}
+.deck-profile ol{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:0;margin:6px 0 0;list-style:none;text-align:center}
+.deck-profile li{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+.deck-profile i{width:75%;max-width:30px;background:linear-gradient(#85d4e6,#317699);border-radius:3px 3px 0 0}
+.deck-profile li span{border-top:1px solid #65898b;padding-top:2px;width:100%;color:#aee4f8}
+.offer-meta{flex-wrap:wrap}
+.offer-meta .in-deck{white-space:nowrap;color:#a3e5cb;font-weight:650;font-size:.94em}
+
+.run-record{max-width:520px}
+.journey-record{line-height:1.65;color:#ebd6b5;font-size:.94rem}
+.journey-record b{color:#f9d48b;font-size:1.1rem}
+.fight-record{padding:0;margin:14px 0 18px;list-style:none}
+.fight-record li{display:grid;grid-template-columns:1.5rem 1fr auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #967d5666;font-variant-numeric:tabular-nums}
+.fight-record :is(small,span){font:500 .83rem/1.4 system-ui;color:#ddc39b}
+.fight-record .win{color:#96e4c2}.fight-record .loss{color:#ffac98}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}

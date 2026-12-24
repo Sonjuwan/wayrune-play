@@ -17,6 +17,15 @@ function roads(chart,run,open,possible,horizontal){
   return '<polyline data-from="'+n.id+'" data-to="'+id+'" class="'+style+'" points="'+points+'"/>'
  })).join('')+'</svg>'
 }
+export function routeStatus(r,n,chart=chartFor(r)){
+ const open=reachable(r,chart)
+ if(open.includes(n.id))return r.retry?'재도전':'이동 가능'
+ if(r.trail.at(-1)===n.id)return '현재 위치'
+ if(r.trail.includes(n.id))return '방문 완료'
+ const possible=new Set(open)
+ for(const room of chart)if(possible.has(room.id))for(const id of room.next)possible.add(id)
+ return possible.has(n.id)?'경로 미리보기':'지나친 갈림길'
+}
 export function journeyMap(r,{btn,inspect,overview}){
  const staged=r.stageMap===1,region=staged?1:Math.ceil(r.step/4),chart=chartFor(r),open=reachable(r,chart)
  const possible=new Set(open)
@@ -27,7 +36,7 @@ export function journeyMap(r,{btn,inspect,overview}){
  return '<div class="stage-head"><div><small>'+progress+'</small><h1>'+regionNames[region-1]+'</h1></div>'+control+'</div>'+
   '<section class="trail-board'+(staged?' stage-one-map':'')+(broad?' branch-map':'')+'" aria-label="지역 경로 지도"><span aria-hidden="true" class="trail-backdrop paint paint'+art['landscape-'+(region-1)]+'"></span><div class="trail-frame">'+roads(chart,r,open,possible,false)+roads(chart,r,open,possible,true)+chart.map(n=>{
    const visited=r.trail.includes(n.id),can=open.includes(n.id),current=r.trail.at(-1)===n.id
-   const [lane,rank]=pos(chart,n),name=staged&&n.encounter?enemy(n.encounter).name:label(n),status=can?(r.retry?'재도전':'이동 가능'):current?'현재 위치':visited?'방문 완료':possible.has(n.id)?'경로 미리보기':'지나친 갈림길'
+   const [lane,rank]=pos(chart,n),name=staged&&n.encounter?enemy(n.encounter).name:label(n),status=routeStatus(r,n,chart)
    const sameRow=chart.filter(other=>other!==n&&other.rank===n.rank)
    const gap=Math.min(1,...sameRow.map(other=>Math.abs(other.lane-n.lane)))
    return btn('<span class="trail-icon" aria-hidden="true">'+symbols[n.type==='battle'?enemy(n.encounter??n.id).type:n.type]+'</span>'+(visited?'<i aria-hidden="true">✓</i>':''),
@@ -62,7 +71,7 @@ export function roomDetails(r,n,can,status,{btn,enter}){
 // room can belong to more than one road, so it appears in every relevant view.
 export function stageOverview(run){
  const chart=chartFor(run),lookup=new Map(chart.map(n=>[n.id,n]))
- const current=run.trail.at(-1)??chart[0].id
+ const current=run.trail.at(-1)
  const arms=mask=>[1,2,4].filter(bit=>mask&bit).map(bit=>'arm-'+bit).join(' ')
  function diagram(horizontal){
   const point=n=>{
@@ -79,12 +88,32 @@ export function stageOverview(run){
    const shape=kind==='shop'?'<rect x="-5" y="-5" width="10" height="10" rx="1"/>':
     kind==='정예'?'<path d="M0 -6L6 0 0 6 -6 0Z"/>':kind==='보스'?'<path d="M-7 -4l4 2 3 -5 3 5 4 -2 -2 9h-10z"/>':
     kind==='camp'?'<path d="M0 -6l6 11H-6Z"/>':kind==='supply'?'<rect x="-3" y="-3" width="6" height="6"/>':'<circle r="4"/>'
-   return '<g transform="translate('+x+' '+y+')" class="mini-stop '+arms(n.origin||7)+' kind-'+kind+'"><title>'+(n.encounter?enemy(n.encounter).name:label(n))+'</title>'+shape+
+   const title=(n.encounter?enemy(n.encounter).name:label(n))+' · '+routeStatus(run,n,chart)
+   return '<g role="button" tabindex="0" data-overview-node="'+n.id+'" aria-label="'+title+'" transform="translate('+x+' '+y+')" class="mini-stop '+arms(n.origin||7)+' kind-'+kind+'"><title>'+title+'</title><circle class="hit" r="'+(horizontal?16:12)+'"/>'+shape+
     (n.id===current?'<circle class="here" r="8"/>':'')+'</g>'
   })
   return '<svg class="mini-map '+(horizontal?'wide':'tall')+'" viewBox="0 0 '+(horizontal?'600 220':'320 425')+'" role="group" aria-label="1스테이지 전체 경로">'+lines.join('')+stops.join('')+'</svg>'
  }
  return '<h2>전체 지도</h2><fieldset class="road-filter"><legend>첫 갈림길에서 이어지는 경로</legend>'+
   ['전체','왼길','가운뎃길','오른길'].map((name,i)=>'<label><input type="radio" name="first-road" value="'+[0,1,2,4][i]+'"'+(i?'':' checked')+'><span>'+name+'</span></label>').join('')+'</fieldset>'+
-  diagram(false)+diagram(true)
+  diagram(false)+diagram(true)+'<p class="map-legend">지점을 누르면 상세 정보를 볼 수 있어요. 흰 고리는 현재 위치예요.</p>'
+}
+
+// Derive the review from completed encounters. Retries do not advance r.step.
+export function journeyRecord(r){
+ const count=winner=>r.log.filter(x=>x.winner===winner).length
+ const wins=count(0),losses=count(1),draws=count(null)
+ const turns=r.log.reduce((n,x)=>n+Number(x.turn),0)
+ const victories=r.log.filter(x=>x.winner===0)
+ const earned=victories.reduce((n,x)=>n+(Number.isInteger(x.gold)?x.gold:economy.victory[enemy(x.id).type]),0)
+ const elites=victories.filter(x=>enemy(x.id).type==='정예').length
+ const rows=r.log.map((x,i)=>{
+  const foe=enemy(x.id)
+  const outcome=x.winner===0?'승리':x.winner===1?'패배':'무승부'
+  return '<li><span>'+ (i+1)+'</span><div><small>'+foe.type+'전 · '+Number(x.turn)+'턴</small><br>'+foe.name+
+   '</div><b class="'+(x.winner===0?'win':x.winner===1?'loss':'draw')+'">'+outcome+'</b></li>'
+ }).join('')
+ return '<div class="journey-record"><b>총 '+r.log.length+'전 · '+wins+'승 '+losses+'패 '+draws+'무</b>'+
+  '<div>정예 '+elites+'승 · 총 '+turns+'턴 · 전투 수입 '+earned+'골드</div></div>'+
+  '<ol class="fight-record" aria-label="전투 기록">'+rows+'</ol>'
 }

@@ -56,11 +56,12 @@ export function rewardPackName(run,index){
  return tag&&group.some(c=>c.gives.includes(tag))&&group.some(c=>c.uses.includes(tag)) ? html(tag)+' 연계' : '카드 묶음'
 }
 
-export function rewardCard(id){
+export function rewardCard(id,deck=[]){
+ const owned=deck.filter(copy=>copy===id).length
  const c=card(id),meta=byId.get(id)
  return '<span class="paint offer-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
   '<span class="offer-copy" data-wr-faction="'+html(meta.hero)+'">'+cardNameplate(c)+
-  '<span class="offer-meta">'+cost(c)+'<span>'+types[c.kind]+'</span>'+tierMark(meta.tier)+'</span></span>'
+  '<span class="offer-meta">'+cost(c)+'<span>'+types[c.kind]+'</span>'+tierMark(meta.tier)+(owned?'<span class="in-deck">덱 '+owned+'장</span>':'')+'</span></span>'
 }
 
 // Carry original indexes so selection, prices and newly gained protection follow the copy.
@@ -68,12 +69,34 @@ export function costOrder(ids){
  return ids.map((id,index)=>({id,index})).sort((a,b)=>card(a.id).cost-card(b.id).cost)
 }
 
+export function deckStats(ids){
+ const mana=Array(9).fill(0),kinds={minion:0,spell:0,weapon:0,secret:0}
+ let sum=0
+ for(const id of ids){
+  const c=card(id)
+  mana[Math.min(8,c.cost)]++
+  sum+=c.cost
+  kinds[c.kind]++
+ }
+ return {mana,kinds,average:ids.length?(sum/ids.length).toFixed(1):'0.0'}
+}
+export function manaCurve(ids){
+ const {mana,kinds,average}=deckStats(ids),peak=Math.max(1,...mana)
+ return '<section class="deck-profile" aria-label="덱 구성"><div><b>평균 '+average+'마나</b>'+
+  Object.entries(kinds).filter(([,n])=>n).map(([k,n])=>'<span>'+types[k]+' '+n+'</span>').join('')+
+  '</div><ol aria-label="마나별 카드 수">'+mana.map((n,i)=>{
+   const cost=i===8?'8+':i
+   return '<li aria-label="'+i+'마나'+(i===8?' 이상':'')+' '+n+'장"><b>'+n+'</b><i style="height:'+
+    Math.round(28*n/peak)+'px"></i><span>'+cost+'</span></li>'
+  }).join('')+'</ol></section>'
+}
+
 export function deckList(ids){
  const counts=new Map()
  for(const id of ids)counts.set(id,(counts.get(id)??0)+1)
  const sorted=[...counts.keys()].sort((a,b)=>card(a).cost-card(b).cost||
   displayCardName(card(a)).localeCompare(displayCardName(card(b)),'ko'))
- return '<div class="deck-list">'+sorted.map(id=>{
+ return manaCurve(ids)+'<div class="deck-list">'+sorted.map(id=>{
   const c=card(id),n=counts.get(id)
   return '<details class="deck-entry" name="adventure-deck-entry"><summary>'+tierMark(byId.get(id).tier)+cost(c)+
    '<span class="deck-title">'+cardNameplate(c)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+

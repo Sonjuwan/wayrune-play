@@ -24,9 +24,17 @@ export function fire(s,hit){
  const buff=(m,x)=>{m.attack+=x;m.temporaryAttack=(m.temporaryAttack||0)+x}
  const hp=(m,x)=>{m.health+=x;m.maxHealth+=x}
  const first=list[0],alive=list.filter(Boolean)
- s.history.push({message:'효과 발동 · '+text,turn:s.turn,player:1})
+ // Report only what resolved. A transformed or resummoned unit is a new target.
+ const targets=id==='12'&&!late?s.players.flatMap(q=>q.board):
+  id==='10E'?(first?p.board.filter(m=>m!==first):[]):
+  id==='08'&&!late&&!first?[]:alive
+ const detail=id==='06E'&&first?'피해 '+(first.health<first.maxHealth?4:2):
+  id==='02E'?'이번 턴 야수 공격력 +2':
+  id==='10E'?'이번 턴 다른 적 하수인 공격력 +2':text
+ const message=targets.length?'효과 발동 · '+detail+' ('+targets.length+'명)':'효과 불발 · 대상 없음'
+ s.history.push({message,turn:s.turn,player:1})
  if(id==='12'&&!late){s.players.forEach((q,i)=>[...q.board].forEach(m=>hit(i,m,1)));return}
- if(id==='10E'){if(first)p.board.filter(m=>m!==first).forEach(m=>buff(m,2));return}
+ if(id==='10E'){targets.forEach(m=>buff(m,2));return}
  if(id==='12'){if(first){buff(first,3);p.heroAttack+=2}return}
  for(const m of alive){
   if(id==='06E')hit(0,m,m.health<m.maxHealth?4:2)
