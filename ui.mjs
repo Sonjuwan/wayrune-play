@@ -1,3 +1,5 @@
+import {changePreview} from './deck-links.mjs'
+import {removePreview,stockPreview,swapPreview} from './stop-view.mjs'
 import {compareRewards,fit} from './reward-fit.mjs'
 import {outpostEnding} from './encounter-view.mjs'
 import {economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
@@ -121,7 +123,7 @@ const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+' 지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 보스까지의 전투 수에는 선택한 지점의 전투와 보스전이 포함되고 재도전은 제외됩니다. 여정 기록에서 방문한 장소와 카드 선택을 다시 볼 수 있어요. 상점으로 이어지는 경로에서만 골드를 써서 카드를 구입하거나 제거할 수 있습니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 라이프가 남아 있으면 재도전합니다. 무승부는 라이프를 잃지 않고 같은 전투를 다시 합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 게임 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 지금 행동할 수 있다는 뜻입니다. 손패에서 카드가 나올 때 그 자리가 붉게 빛납니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>각 묶음의 3장 펼쳐보기에서 카드 세 장을 함께 비교하고 닫기로 돌아올 수 있어요. ‘내 덱과 비교’로 묶음별 새 종류와 내 덱의 연계 카드를 확인하세요. 연계도는 묶음 안의 관계이고 덱 연계는 기존 카드 중 연결된 종류 수입니다. 교체 중에는 덱 연계를 눌러 남기는 카드와 비교하세요. 보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 묶음마다 연계도 높음·중간·낮음 중 하나가 정해져요. 티어 합은 각각 3·4·5이고 같은 연계도가 여러 번 나올 수 있어요. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+' 지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 보스까지의 전투 수에는 선택한 지점의 전투와 보스전이 포함되고 재도전은 제외됩니다. 여정 기록에서 방문한 장소와 카드 선택을 다시 볼 수 있어요. 정비소에서는 제거할 카드를 고른 뒤 상세를 눌러 사라지는 연계를 볼 수 있어요. 상점에서는 내 덱과 비교로 구입 후 골드와 연계를 확인하세요. 상점으로 이어지는 경로에서만 골드를 써서 카드를 구입하거나 제거할 수 있습니다. 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 라이프가 남아 있으면 재도전합니다. 무승부는 라이프를 잃지 않고 같은 전투를 다시 합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 게임 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 지금 행동할 수 있다는 뜻입니다. 손패에서 카드가 나올 때 그 자리가 붉게 빛납니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>각 묶음의 3장 펼쳐보기에서 카드 세 장을 함께 비교하고 닫기로 돌아올 수 있어요. ‘내 덱과 비교’로 묶음별 새 종류와 내 덱의 연계 카드를 확인하세요. 연계도는 묶음 안의 관계이고 덱 연계는 기존 카드 중 연결된 종류 수입니다. 교체 중에는 덱 연계를 눌러 남기는 카드와 비교하세요. 보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 묶음마다 연계도 높음·중간·낮음 중 하나가 정해져요. 티어 합은 각각 3·4·5이고 같은 연계도가 여러 번 나올 수 있어요. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next,saveBeforeLeaving=false){
  if(saveBeforeLeaving){
   store()
@@ -295,15 +297,24 @@ function readRewardPack(index){
 }
 function shop(){
  const {stock,sold,removed}=r.shop
- const service=()=>{
-  show('<h2>제거할 카드 선택</h2><p>카드 한 장을 덱에서 빼면 '+economy.remove+'골드를 지불해요.</p><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
-   btn(tile(id),()=>confirmDo(displayCardName(g.card(id))+' 한 장을 제거할까요?',()=>{removeAtShop(r,i);commit()},economy.remove+'골드로 제거'),'card')).join('')+'</div>','shop-removal')
+ const review=(id,i)=>{
+  actions.length=modalStart
+  show('<h2>'+cardLabel(id)+' 한 장 제거</h2><div class="change-summary">'+r.gold+' → '+(r.gold-economy.remove)+'골드</div>'+
+   removePreview(r.deck,[i])+'<div class="center removal-actions">'+btn('취소',service)+
+   btn(economy.remove+'골드로 제거',()=>{removeAtShop(r,i);commit()},'gold')+'</div>','stop-sheet')
  }
- return '<div class="stage-head"><div><small>모험 상점</small><h1>길목 상점</h1></div>'+btn('상점 떠나기',()=>{leaveShop(r);commit()},'exit-shop')+'</div>'+
+ const service=()=>{
+  actions.length=modalStart
+  show('<h2>제거할 카드 선택</h2><p>카드 한 장을 덱에서 빼면 '+economy.remove+'골드를 지불해요.</p><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
+   btn(tile(id),()=>review(id,i),'card')).join('')+'</div>','shop-removal')
+ }
+ return '<div class="stage-head"><div><small>모험 상점</small><h1>길목 상점</h1></div>'+'<div class="loot-tools">'+btn('내 덱과 비교',()=>show(stockPreview(r),'stop-sheet'),'check-fit','aria-haspopup="dialog"')+
+  btn('상점 떠나기',()=>{leaveShop(r);commit()},'exit-shop')+'</div></div>'+
   '<section class="shop-shelf" aria-label="판매 카드">'+costOrder(stock).map(({id,index:i})=>{
    const price=economy.prices[i],gone=sold.includes(id),full=r.deck.length>=36
    const reason=gone?'판매 완료':full?'덱 가득 참':r.gold<price?(price-r.gold)+'골드 부족':'구입'
    return '<article class="shop-item">'+btn(rewardCard(id,r.deck),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')+
+    (!gone&&!full&&r.gold>=price?'<small class="stock-hint">덱 연계 '+fit(r.deck,[id]).connected+'종 · 구입 후 '+(r.gold-price)+'골드</small>':'')+
     btn(reason+(gone?'':' · '+price+'골드'),!gone&&!full&&r.gold>=price?()=>{buyCard(r,id);commit();notify(displayCardName(g.card(id))+' 한 장을 덱에 넣었어요.')}:null,'gold buy-card')+'</article>'
   }).join('')+'</section><section class="shop-service"><div><h2>카드 제거</h2><small>이 상점에서 한 번 · 덱 최소 12장</small></div>'+
    btn(removed?'이용 완료':r.deck.length<=12?'덱 최소 12장':r.gold<economy.remove?'골드 부족':economy.remove+'골드 · 카드 선택',
@@ -346,7 +357,12 @@ function toggle(i){
  }
 }
 function fitUpdate(incoming){
- if(!incoming.length)return ''
+ if(!incoming.length){
+  if(!selected.length)return ''
+  const {lost}=changePreview(r.deck,selected)
+  return btn((lost.length?'사라지는 연계 '+lost.length+'쌍':'연계 유지')+' · 상세 ›',
+   ()=>show('<h2>제거 미리보기</h2>'+removePreview(r.deck,selected,selected.length===1),'stop-sheet'),'check-fit','aria-haspopup="dialog"')
+ }
  const {connected,lost}=fit(r.deck,incoming,selected)
  const message=lost.length?' · 빠지는 짝 '+lost.length+'종':''
  return btn('덱 연계 '+connected+'종'+message+' ›',()=>openFit(group),'check-fit','aria-haspopup="dialog"')
@@ -377,8 +393,9 @@ function serviceCamp(){
  const choose=i=>{
   if(remove){if(selected.includes(i)||selected.length<2)toggle(i);return}
   const swaps=g.options(r,i)
-  show('<h2>'+displayCardName(g.card(r.deck[i]))+' 교체</h2><div class="grid">'+costOrder(swaps).map(({id})=>
-   btn(tile(id)+'<small>교체 후 평균 '+deckStats(r.deck.map((x,j)=>j===i?id:x)).average+'마나</small>',()=>{g.camp(r,i,id);commit();notify(cardLabel(id)+' 카드로 교체했어요.')},'card')).join('')+'</div>')
+  show(swapPreview(r.deck,i,swaps,(id,note)=>btn(tile(id)+note,()=>{
+   g.camp(r,i,id);commit();notify(cardLabel(id)+' 카드로 교체했어요.')
+  },'card','data-swap="'+id+'"')),'stop-sheet')
  }
  return title('정비소',remove?'제거할 카드 2장 선택':'교체할 카드 1장 선택')+'<div class="center sticky">'+back+
   (remove?btn(selected.length+' / 2 제거 확정',selected.length===2?()=>{g.camp(r,selected);commit()}:null,'gold'):'')+

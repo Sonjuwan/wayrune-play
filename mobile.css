@@ -568,6 +568,46 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
  .fit-card{padding:11px}
 }
 
+/* D175 · shop and camp previews share the existing sheet and card readers. */
+.sheet.stop-sheet{width:min(96vw,910px);--space:clamp(12px,2.2vw,20px);overflow-wrap:anywhere}
+.stop-sheet .change-summary,.stock-hint{color:#a9edd1;font-weight:650}
+.stop-sheet .change-summary{margin:5px 0}
+.stop-sheet .copy-change{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #587376;padding:6px 0}
+.copy-change b{flex:none;color:#f4d594}
+.pair-section{margin:12px 0}
+.pair-minus{color:#ffb79c}.pair-plus{color:#a7ebc7}
+.pair-neutral,.pair-note{color:#c4d3d6;font-size:14px}
+.stop-sheet .sheet-scroll>.pair-note{margin:10px 0}
+.stop-options{align-items:start}
+.stop-options article{min-width:0;padding:10px;border-radius:10px;background:#10232b;border:1px solid #566d6f}
+.stop-options article>.card{width:100%;margin-top:7px}
+.stop-options .sold{opacity:.7}
+.stop-options .swap-pairs>summary{color:#93e9c1;font-weight:700}
+.stop-options .pair-neutral,.stop-sheet summary,.pair-row summary{display:list-item;cursor:pointer;font-size:14px;line-height:1.45;padding:9px 0}
+.stop-options .pair-neutral{display:block;cursor:default}
+.pair-row{border-bottom:1px solid #436060}
+.pair-row summary{color:#ffebc8}
+.pair-row small{display:block;margin-left:17px;color:#a8d3de;font-size:13px}
+.pair-row .card-facts,.stop-sheet .card-facts{display:block;background:#081b22;border-radius:7px;padding:7px;font-size:14px}
+.pair-row .detail-art,.stop-sheet .detail-art{display:none}
+.pair-row summary:focus-visible,.stop-sheet summary:focus-visible{outline:2px solid #acc}
+.stock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.stock-grid article{background:linear-gradient(155deg,#392b20,#211e1d);border-color:#957d54}
+.stock-grid article>small,.stock-grid p{font-size:14px;color:#ead7b4;margin:3px 0}
+.stock-grid article>.pair-facts>summary{font-weight:bold;color:#ffdc9c;font-size:17px}
+.stock-pairs{border-top:1px solid #8e7656;margin-top:8px;padding-top:8px}
+.stock-pairs b{color:#b7e5da;font-size:14px}
+.stock-hint{font-size:14px;text-align:center}
+.shop-item{min-width:0;align-content:start;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto auto}
+.shop-item .buy-card{grid-row:3}
+.stop-sheet .removal-actions{flex-wrap:wrap}
+@media(max-width:650px){
+ .stock-grid,.stop-options.grid{grid-template-columns:1fr}
+ .run[data-page=shop] .stage-head{flex-wrap:wrap}
+ .run[data-page=shop] .loot-tools{width:100%;justify-content:space-between}
+ .shop-service{flex-wrap:wrap}
+}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}
