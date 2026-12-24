@@ -17,7 +17,12 @@ export function beginAdventure(hero,seed,previous){
 }
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
-export function restore(json){const r=JSON.parse(json);if(r.s)r.s.catalog=defs;return restoreJourney(recoverOffer(r))}
+export function restore(json){
+ const r=restoreJourney(JSON.parse(json))
+ if(r.s)r.s.catalog=defs
+ if(r.page==='battle'&&r.s?.phase==='finished')finish(r,r.s.winner)
+ return recoverOffer(r)
+}
 const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
 export function start(r,nodeId){
  const chart=chartFor(r),node=chart.find(n=>n.id===nodeId),id=node?.encounter??nodeId

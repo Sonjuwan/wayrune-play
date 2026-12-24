@@ -417,6 +417,15 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
  .mini-map.tall {display:none}.mini-map.wide {display:block;height:min(49dvh,225px)}
 }
 
+#root .battle-settings-header .wr-exit-game{flex:0 0 auto;white-space:nowrap}
+#modal .wr-settings-heading{display:flex;align-items:center;gap:8px;margin:0 44px 6px 0}
+#modal .wr-settings-heading h2{flex:1;margin:0}
+#modal .wr-settings-heading .wr-exit-game{min-height:32px;padding:4px 10px;white-space:nowrap}
+#root .battle-settings-dialog .battle-settings-header:has(.wr-exit-game){
+ grid-template-columns:minmax(0,1fr) auto auto auto;
+}
+#root .battle-settings-dialog .battle-settings-header:has(.wr-exit-game)>*{grid-column:auto;grid-row:1}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}
