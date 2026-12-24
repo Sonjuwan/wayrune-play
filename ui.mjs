@@ -1,3 +1,4 @@
+import {outpostEnding} from './encounter-view.mjs'
 import {economy,visitStop,buyCard,removeAtShop,leaveShop,validJourney} from './journey.mjs'
 import {journeyMap,roomDetails,stageOverview,routeStatus,journeyRecord,trailRecord} from './journey-view.mjs'
 import {installation,guide,gameURL,installedFullscreen} from './install.mjs'
@@ -385,7 +386,7 @@ function over(){
  const seconds=Math.floor((r.playMs??0)/1000)
  const duration=r.stageMap===1?' · 플레이 '+Math.floor(seconds/60)+'분 '+seconds%60+'초':''
  return title('여정 종료　 /　 '+g.names[r.hero],r.page==='won'?(r.stageMap===1?'나루 초소를 돌파했습니다':'마지막 성문을 넘었습니다'):'모험이 끝났습니다',r.deck.length+'장 · 남은 라이프 '+r.lives+duration)+
-  '<div class="panel run-record">'+(r.stageMap===1?btn('여정 기록',journal,'journal-trigger'):'')+journeyRecord(r)+btn('새 모험',()=>go('picker'),'gold wide')+'</div>'
+  outpostEnding(r)+'<div class="panel run-record">'+(r.stageMap===1?btn('여정 기록',journal,'journal-trigger'):'')+journeyRecord(r)+btn('새 모험',()=>go('picker'),'gold wide')+'</div>'
 }
 
 let freshBattle=false

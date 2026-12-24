@@ -503,6 +503,23 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 .card .desc .wr-amount{font-weight:850;color:#711c10}
 .card .desc .wr-keyword{font-weight:800;color:#073e43}
 
+.wr-epilogue{
+ --sky:#272738;--sun:#bfa799;--river:#4e515f;max-width:680px;margin:8px auto 14px;
+ border:1px solid #a28159;border-radius:10px;overflow:hidden;color:#e4d2ba;text-align:center;
+ background:#0e232a;box-shadow:0 6px 18px #080e174a
+}
+.wr-epilogue[data-clear=true]{--sky:#447889;--sun:#ffe2a3;--river:#438381;color:#ffdda0}
+.wr-epilogue svg{display:block;width:100%;height:auto;aspect-ratio:500 / 112}
+.wr-epilogue figcaption{padding:7px 8px 11px;font:600 clamp(12px,2vw,16px)/1.4 system-ui;word-break:keep-all}
+.wr-epilogue[data-clear=true] .wr-portcullis{transform:translateY(-52px)}
+.wr-epilogue[data-clear=false] .wr-boat{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .wr-epilogue[data-clear=true] .wr-portcullis{animation:wr-open-gate 1.1s ease-in-out both}
+ .wr-epilogue[data-clear=true] .wr-boat{animation:wr-crossing 2.8s .65s ease-out both}
+}
+@keyframes wr-open-gate{from{transform:translateY(0)}to{transform:translateY(-52px)}}
+@keyframes wr-crossing{from{transform:translate(-46px,-11px) scale(.85);transform-origin:275px 85px}to{transform:translate(0) scale(1);transform-origin:275px 85px}}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}
