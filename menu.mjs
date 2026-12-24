@@ -1,5 +1,5 @@
 // This screen is deliberately independent of the saved encounter state.
-export const version='0.30.0'
+export const version='0.30.1'
 const icons={
  install:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
  gear:'<path d="M10 2h4l.6 2.8 2 .9 2.4-1.4 2.7 3-1.6 2.3.7 1.8 2.2.6v3.5l-2.9.5-.9 1.9 1.3 2.1-3 2.4-2.1-1.6-2 .5-.5 2.7H9.6l-.8-2.7-2-.8-2.2 1.1-2.4-2.9 1.6-2.2-.6-1.9L.9 13V9.7l2.7-.6 1-1.9-1.3-2 3-2.5L8.6 4z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3.6"/>',
