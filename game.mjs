@@ -1,3 +1,4 @@
+import {foeCards,encounterDeck} from './encounter-decks.mjs'
 import {chartFor,economy,reachable,restoreJourney,stageSeed} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
 import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
@@ -8,7 +9,7 @@ import {rules,byId,cards,model,random,prepareReward,recoverOffer} from './offers
 export {chartFor,reachable,visitStop,leaveShop} from './journey.mjs'
 export {byId,cards,enemies,candidates}
 export const names={warrior:'전사',hunter:'사냥꾼',mage:'마법사',rogue:'도적',druid:'드루이드',priest:'사제',warlock:'흑마법사',paladin:'성기사',shaman:'주술사'}
-const catalog=createCatalog(raw),pool=cards.map(c=>c.key),models={}
+const catalog=createCatalog([...raw,...foeCards]),pool=cards.map(c=>c.key),models={}
 export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
 export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[],mapFrom:1})
 // fresh also constructs historical three-region runs for saved-game regression tests.
@@ -30,7 +31,8 @@ export function start(r,nodeId){
  r.id=id;r.attempt++
  const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
  const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
- const s=createGame(catalog,[deck(r.hero,r.deck),deck(other,e.deck)],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,startingHealth:e.hp,skipOpeningCoin:true}]})
+ const foe=r.stageMap===1?encounterDeck(e,byId):{ids:e.deck.map(id=>byId.get(id).key),exclusive:[]}
+ const s=createGame(catalog,[deck(r.hero,r.deck),{heroClass:other,cards:foe.ids}],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,exclusiveDeckIds:foe.exclusive,startingHealth:e.hp,skipOpeningCoin:true}]})
  if(!r.retry)r.trail.push(nodeId)
  if(r.stageMap===1)r.protect=0
  r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
@@ -81,14 +83,24 @@ export function options(r,i){
 }
 export function camp(r,i=-1,to){
  if(r.page!=='camp')return
+ if(r.stageMap===1){
+  const eligible=n=>Number.isInteger(n)&&n>=0&&n<r.deck.length-r.protect
+  if(Array.isArray(i)){
+   if(to!==undefined||i.length!==2||new Set(i).size!==2||!i.every(eligible)||r.deck.length<14)throw Error('제거할 카드 두 장을 고르세요.')
+   r.deck=r.deck.filter((_,index)=>!i.includes(index))
+  }else{
+   if(!eligible(i)||!to||!options(r,i).includes(to))throw Error('교체할 카드 한 장을 고르세요.')
+   r.deck[i]=to
+  }
+  r.page='map';r.protect=0;return
+ }
  if(i!==-1){
   if(!r.deck[i]||i>=r.deck.length-r.protect)throw Error('보호된 카드')
   if(to&&options(r,i).includes(to))r.deck[i]=to
   else if(!to&&r.deck.length>12)r.deck.splice(i,1)
   else throw Error('정비 오류')
  }
- if(r.stageMap===1){r.page='map';r.protect=0}
- else advance(r)
+ advance(r)
 }
 export function legal(s,actor=0){
  return candidates(s,actor).filter(a=>{try{applyAction(s,actor,a);return true}catch(e){if(e instanceof RuleError)return false;throw e}})

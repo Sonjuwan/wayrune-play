@@ -68,7 +68,8 @@ function chooseDiversePack(first, more, seen, counts, rand) {
   add(first)
   // Bounded work on mobile. The first legal pack remains available even
   // when every additional draw conflicts with a slot or the run history.
-  for (let i = 0; i < 7; i++) add(more())
+  const samples=first.group.some(c=>c.tier===4)?24:7
+  for (let i = 0; i < samples; i++) add(more())
   const entries = [...byCard.values()]
   const {packs} = entries[Math.floor(rand() * entries.length)]
   return packs[Math.floor(rand() * packs.length)]
@@ -79,19 +80,34 @@ export function model(hero, {connectedMedium = true, spreadExposure = connectedM
   function offer(row,deck,rand,plan,seen) {
     const draw = source.slotSampler(row,deck)
     const counts = spreadExposure ? shownCounts(seen) : null
-    // Resolve strong themes before medium themes while preserving rolled display positions.
-    const order = [...plan.keys()].sort((a,b)=>
+    const preferClass=plan.map(()=>connectedMedium && rand()<0.75)
+    // Roll each theme against an empty screen, before applying card/combination constraints.
+    const order = connectedMedium ? [...plan.keys()] : [...plan.keys()].sort((a,b)=>
       kinds.indexOf(plan[a].kind)-kinds.indexOf(plan[b].kind))
+    const empty = new Set()
+    function roll(slot) {
+      for(let n=0;n<96;n++){
+        const pick=draw(slot,empty,empty,rand)
+        if(pick)return {peak:Math.max(...pick.group.map(c=>c.tier)),theme:pick.tag ?? pick.concept}
+      }
+    }
+    let themes = []
     for (let screenTry=0; screenTry<64; screenTry++) {
+      // Retry the same themes with different cards first. Reroll only when the
+      // finite pool cannot fill three disjoint, previously unseen packs.
+      if(connectedMedium && screenTry%3===0)themes=plan.map(roll)
       const slots=Array(3).fill(null), used=new Set(), strongTags=new Set()
       for (const i of order) {
         for (let attempt=0; attempt<96; attempt++) {
-          let candidate=draw(plan[i],used,strongTags,rand)
+          const needClass=preferClass[i] && attempt<20
+          let candidate=draw(plan[i],used,strongTags,rand,themes[i]?.peak,themes[i]?.theme,needClass)
+          if(preferClass[i]&&attempt===19&&themes[i]&&(!candidate||seen.has(groupKey(candidate.group.map(c=>c.id)))))
+            candidate=draw.findClass(plan[i],used,themes[i].peak,themes[i].theme,seen)
           if (!candidate) continue
           if (seen.has(groupKey(candidate.group.map(c=>c.id)))) continue
           if (counts) {
             const peak = Math.max(...candidate.group.map(c => c.tier))
-            candidate = chooseDiversePack(candidate, () => draw(plan[i],used,strongTags,rand,peak), seen, counts, rand)
+            candidate = chooseDiversePack(candidate, () => draw(plan[i],used,strongTags,rand,peak,candidate.tag ?? candidate.concept,needClass), seen, counts, rand)
           }
           const ids=candidate.group.map(c=>c.id), key=groupKey(ids)
           candidate.group.forEach(c=>used.add(c))

@@ -225,7 +225,18 @@ function map(){
   commit()
   if(n.type==='supply')notify('보급소에서 '+economy.supply+'골드를 받았어요.')
  }
- return journeyMap(r,{btn,overview:()=>show(stageOverview(r),'stage-overview'),inspect:(n,can,status)=>show(roomDetails(r,n,can,status,{btn,enter}),'route-sheet')})
+ const inspect=(n,can,status)=>show(roomDetails(r,n,can,status,{btn,enter}),'route-sheet')
+ function overview(){
+  show(stageOverview(r),'stage-overview')
+  const chart=g.chartFor(r),open=g.reachable(r)
+  for(const node of modal.querySelectorAll('[data-overview-node]')){
+   const room=chart.find(n=>n.id===node.dataset.overviewNode)
+   const select=()=>inspect(room,open.includes(room.id),'경로 미리보기')
+   node.onclick=select
+   node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}}
+  }
+ }
+ return journeyMap(r,{btn,overview,inspect})
 }
 function readCard(id){
  show('<div class="reward-reader-face"></div>','reward-reader')
@@ -275,6 +286,26 @@ function loot(){
   }).join('')+'</section>'
 }
 function toggle(i){selected=selected.includes(i)?selected.filter(x=>x!==i):[...selected,i];render()}
+let campMode=null
+function serviceCamp(){
+ if(r.stageMap!==1)return edit()
+ const selectMode=mode=>{campMode=mode;selected=[];render()}
+ const back=btn('다시 선택',()=>selectMode(null))
+ if(!campMode)return title('정비소','덱 정비')+'<div class="center">'+
+  btn('카드 2장 제거',r.deck.length>=14&&r.deck.length-r.protect>=2?()=>selectMode('remove'):null,'gold')+
+  btn('카드 1장 교체',()=>selectMode('swap'),'gold')+'</div>'
+ const remove=campMode==='remove'
+ const choose=i=>{
+  if(remove){if(selected.includes(i)||selected.length<2)toggle(i);return}
+  const swaps=g.options(r,i)
+  show('<h2>'+displayCardName(g.card(r.deck[i]))+' 교체</h2><div class="grid">'+costOrder(swaps).map(({id})=>
+   btn(tile(id),()=>{g.camp(r,i,id);commit()},'card')).join('')+'</div>')
+ }
+ return title('정비소',remove?'제거할 카드 2장 선택':'교체할 카드 1장 선택')+'<div class="center sticky">'+back+
+  (remove?btn(selected.length+' / 2 제거 확정',selected.length===2?()=>{g.camp(r,selected);commit()}:null,'gold'):'')+
+  '</div><div class="grid">'+costOrder(r.deck).map(({id,index})=>btn(tile(id),index<r.deck.length-r.protect?()=>choose(index):null,
+   'card '+(selected.includes(index)?'picked':''))).join('')+'</div>'
+}
 function edit(over=false){
  const n=r.deck.length-33
  function choose(i){
@@ -293,7 +324,7 @@ function over(){
  return title('여정 종료　 /　 '+g.names[r.hero],r.page==='won'?(r.stageMap===1?'나루 초소를 돌파했습니다':'마지막 성문을 넘었습니다'):'모험이 끝났습니다',r.step+'전 도달 · '+r.log.filter(x=>x.winner===0).length+'승 · '+r.deck.length+'장'+duration)+'<div class="panel">'+r.log.map(x=>'<p>'+g.enemies.find(e=>e.id===x.id).name+'　'+x.turn+'턴 · '+(['승리','패배'][x.winner]||'무승부')+'</p>').join('')+btn('새 모험',()=>go('picker'),'gold wide')+'</div>'}
 
 let freshBattle=false
-function commit(){modal.close();selected=[];group=-1;store();render();window.scrollTo(0,0)}
+function commit(){campMode=null;modal.close();selected=[];group=-1;store();render();window.scrollTo(0,0)}
 let mapResize
 function focusStageMap(){
  mapResize?.disconnect()
@@ -323,7 +354,7 @@ function render(){
  }
  app.className=screen==='run'?'run':'lobby '+screen
  app.dataset.page=screen==='run'?(r.page==='loot'&&group>=0?'replace':r.page):screen
- app.innerHTML=warning()+(screen==='run'?header()+({map,shop,loot,camp:edit,lost:over,won:over})[r.page]():lobby())
+ app.innerHTML=warning()+(screen==='run'?header()+({map,shop,loot,camp:serviceCamp,lost:over,won:over})[r.page]():lobby())
  modalStart=actions.length
  focusStageMap()
  refreshInstall()

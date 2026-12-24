@@ -28,21 +28,18 @@ export function journeyMap(r,{btn,inspect,overview}){
   '<section class="trail-board'+(staged?' stage-one-map':'')+(broad?' branch-map':'')+'" aria-label="지역 경로 지도"><span aria-hidden="true" class="trail-backdrop paint paint'+art['landscape-'+(region-1)]+'"></span><div class="trail-frame">'+roads(chart,r,open,possible,false)+roads(chart,r,open,possible,true)+chart.map(n=>{
    const visited=r.trail.includes(n.id),can=open.includes(n.id),current=r.trail.at(-1)===n.id
    const [lane,rank]=pos(chart,n),name=staged&&n.encounter?enemy(n.encounter).name:label(n),status=can?(r.retry?'재도전':'이동 가능'):current?'현재 위치':visited?'방문 완료':possible.has(n.id)?'경로 미리보기':'지나친 갈림길'
-   const parallel=!staged&&n.encounter&&chart.some(m=>m!==n&&m.encounter===n.encounter)
-   const exits=parallel?n.next.map(id=>label(chart.find(m=>m.id===id))):[]
-   const sign=exits.includes('상점')?'상점길':exits.includes('보급소')?'보급로':exits.includes('보스전')?'보스길':''
    const sameRow=chart.filter(other=>other!==n&&other.rank===n.rank)
    const gap=Math.min(1,...sameRow.map(other=>Math.abs(other.lane-n.lane)))
-   return btn('<span class="trail-icon" aria-hidden="true">'+symbols[n.type==='battle'?enemy(n.encounter??n.id).type:n.type]+(sign?' <small>'+sign+'</small>':'')+'</span><b>'+name+'</b>'+(visited?'<i aria-hidden="true">✓</i>':''),
+   return btn('<span class="trail-icon" aria-hidden="true">'+symbols[n.type==='battle'?enemy(n.encounter??n.id).type:n.type]+'</span>'+(visited?'<i aria-hidden="true">✓</i>':''),
     ()=>inspect(n,can,status),'trail-node '+(can?'available':visited?'visited':possible.has(n.id)?'future':'closed'),
-    'data-node="'+n.id+'" style="--lane:'+lane+'%;--rank:'+rank+'%;--node-width:'+(84*gap-2)+'%" aria-label="'+name+(sign?' · '+sign:'')+' · '+status+'"'+(current?' aria-current="location"':''))
+    'data-node="'+n.id+'" style="--lane:'+lane+'%;--rank:'+rank+'%;--node-width:'+(84*gap-2)+'%" aria-label="'+name+' · '+status+'"'+(current?' aria-current="location"':''))
   }).join('')+'</div></section>'
 }
 export function roomDetails(r,n,can,status,{btn,enter}){
  const e=n.type==='battle'?enemy(n.encounter??n.id):null
- const details=e?'<small>'+e.type+'전 · '+e.hero+'</small><h2>'+e.name+'</h2><p>체력 '+e.hp+' · 덱 '+e.deck.length+'장 · 승리 +'+economy.victory[e.type]+'골드</p><p>'+e.plan+'</p><h3>대응</h3><p>'+e.counter+'</p>':
+ const details=e?'<small>'+e.type+'전</small><h2>'+e.name+'</h2>':
   n.type==='shop'?'<h2>길목 상점</h2><p>카드 세 장을 낱장으로 판매합니다. 덱에서 카드 한 장을 제거할 수도 있어요.</p>':
-  n.type==='camp'?'<h2>정비소</h2><p>덱에서 한 장을 제거하거나 같은 티어의 카드로 교체할 수 있어요.</p>':
+  n.type==='camp'?'<h2>정비소</h2><p>카드 두 장을 제거하거나 한 장을 같은 티어의 카드로 교체합니다. 덱에는 최소 12장이 남아야 합니다.</p>':
   '<h2>보급소</h2><p>이 길로 이동하면 '+economy.supply+'골드를 얻습니다.</p>'
  const action=e?(r.retry?'다시 도전':'전투 시작'):n.type==='shop'?'상점 입장':n.type==='camp'?'덱 정비':'보급 받기'
  const chart=chartFor(r),ahead=n.next.map(id=>{
@@ -58,7 +55,7 @@ export function roomDetails(r,n,can,status,{btn,enter}){
    n.origin===elite.origin?'첫 정예인 '+enemy(elite.encounter).name+'에게 도전할 수 있어요.':'초반 상점과 첫 정예를 지나치게 돼요.'
   landmark='<p><b>첫 갈림길</b> · '+hint+'</p>'
  }
- return details+landmark+exits+(can?btn(action,()=>enter(n),'gold enter-room'):'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
+ return details+(e?'':landmark+exits)+(can?btn(action,()=>enter(n),'gold enter-room'):'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
 }
 
 // Color each reachable subgraph from the first three roads. After a join a
@@ -85,9 +82,9 @@ export function stageOverview(run){
    return '<g transform="translate('+x+' '+y+')" class="mini-stop '+arms(n.origin||7)+' kind-'+kind+'"><title>'+(n.encounter?enemy(n.encounter).name:label(n))+'</title>'+shape+
     (n.id===current?'<circle class="here" r="8"/>':'')+'</g>'
   })
-  return '<svg class="mini-map '+(horizontal?'wide':'tall')+'" viewBox="0 0 '+(horizontal?'600 220':'320 425')+'" role="img" aria-label="1스테이지 전체 경로">'+lines.join('')+stops.join('')+'</svg>'
+  return '<svg class="mini-map '+(horizontal?'wide':'tall')+'" viewBox="0 0 '+(horizontal?'600 220':'320 425')+'" role="group" aria-label="1스테이지 전체 경로">'+lines.join('')+stops.join('')+'</svg>'
  }
  return '<h2>전체 지도</h2><fieldset class="road-filter"><legend>첫 갈림길에서 이어지는 경로</legend>'+
   ['전체','왼길','가운뎃길','오른길'].map((name,i)=>'<label><input type="radio" name="first-road" value="'+[0,1,2,4][i]+'"'+(i?'':' checked')+'><span>'+name+'</span></label>').join('')+'</fieldset>'+
-  diagram(false)+diagram(true)+'<p class="map-legend">◎ 현재 위치　 ● 전투　 ◆ 정예　 ■ 상점　 ▲ 정비소　 ▪ 보급소</p>'
+  diagram(false)+diagram(true)
 }

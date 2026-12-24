@@ -82,19 +82,19 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
     const restTier = 4 - a.tier - b.tier
     const candidates = tiers.get(restTier)
     if (!candidates) continue
-    const neighborsA=connected.get(a), neighborsB=connected.get(b)
-    const eligible=c=>{
-      if(c===a || c===b) return false
-      const joins=neighborsA.has(c) || neighborsB.has(c)
-      if(!connectedMedium) return !joins
-      return joins && !suppliesSamePayoff(a,b,c) && !suppliesSamePayoff(b,a,c) && !suppliesSamePayoff(c,a,b)
-    }
-    if (!candidates.some(eligible)) continue
-    // A screen uses only a handful of these pairs. Materialize that list on demand.
-    let cached
-    const thirds=()=>cached ??= candidates.filter(eligible)
-    for (const tag of new Set([...links(a,b), ...links(b,a)]))
+    for (const tag of new Set([...links(a,b), ...links(b,a)])) {
+      const eligible=c=>{
+        if(c===a || c===b) return false
+        if(!connectedMedium) return !connected.get(a).has(c) && !connected.get(b).has(c)
+        // The third card must participate in the very theme displayed to the player.
+        if(!c.uses.includes(tag) && !c.gives.includes(tag)) return false
+        return !suppliesSamePayoff(a,b,c) && !suppliesSamePayoff(b,a,c) && !suppliesSamePayoff(c,a,b)
+      }
+      if (!candidates.some(eligible)) continue
+      let cached
+      const thirds=()=>cached ??= candidates.filter(eligible)
       byPeakAndTag(medium, Math.max(a.tier,b.tier,restTier), tag, {a,b,thirds})
+    }
   }
 
   function weakIndex(allowed) {
@@ -116,22 +116,25 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
         }
       }
     }
-    return {byTier,patterns,themed}
+    return {byTier,patterns,themed,classTiers:byTierOf(allowed.filter(c=>c.hero===hero))}
   }
   const weak = weakIndex(pool), neutralWeak = weakIndex(pool.filter(c => c.hero === 'neutral'))
-  function weakGroup(index, peak, used, rand, wantConcept = preferConcept) {
+  function weakGroup(index, peak, used, rand, wantConcept = preferConcept, fixedConcept, needClass = false) {
     const themes = index.themed.get(peak)
     if (wantConcept && themes) {
-      const labels = [...themes.keys()]
+      const labels = fixedConcept ? [fixedConcept] : [...themes.keys()]
       while (labels.length) {
         const [label] = labels.splice(Math.floor(rand()*labels.length),1)
-        const groups = themes.get(label).filter(g => g.every(c => !used.has(c)))
+        const groups = themes.get(label).filter(g => (!needClass||g.some(c=>c.hero===hero)) && g.every(c => !used.has(c)))
         if (groups.length) return {C:pick(groups,rand), concept:label}
       }
     }
-    const patterns = index.patterns.get(peak)
+    const patterns = index.patterns.get(peak).filter(p=>!needClass||p.some(t=>index.classTiers.has(t)))
+    if(!patterns.length)return
     for (let n=0; n<100; n++) {
-      const group = pick(patterns,rand).map(t => pick(index.byTier.get(t),rand))
+      const pattern=pick(patterns,rand)
+      const forced=needClass?pick([0,1,2].filter(i=>index.classTiers.has(pattern[i])),rand):-1
+      const group=pattern.map((t,i)=>pick((i===forced?index.classTiers:index.byTier).get(t),rand))
       if (new Set(group).size !== 3 || group.some(c => used.has(c))) continue
       if (group.some((c,i) => group.slice(i+1).some(d => connected.get(c).has(d)))) continue
       const common = Object.keys(concepts).find(name => group.every(c => hasConcept(c,name)))
@@ -170,6 +173,11 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
     throw Error('No legal reward for ' + [hero,row,peakA,peakB,peakC])
   }
   // The independent-slot trial uses the same legal group indexes as the fixed screen.
+  const classPools=new WeakMap()
+  function classCandidates(list,accept){
+    if(!classPools.has(list))classPools.set(list,list.filter(accept))
+    return classPools.get(list)
+  }
   function slotSampler(row, deck) {
     const weights = rowWeights.get(row)
     if (!weights || !deck.length || deck.some(c => !connected.has(c))) throw Error('Invalid row or deck')
@@ -181,11 +189,14 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
       [...tags.keys()].some(t => active.has(t)))) : strong
     const index = boss ? neutralWeak : weak
 
-    return function draw(slot, used, strongTags, rand, fixedPeak) {
+    function draw(slot, used, strongTags, rand, fixedPeak, fixedTheme, needClass=false) {
       if (slot.kind === 'strong') {
         const tags = supported.get(fixedPeak ?? choosePeak(supported,weights,rand))
-        const tag = pick([...tags.keys()].filter(t => !relevant || active.has(t)),rand)
-        const group = pick(tags.get(tag),rand)
+        const tag = fixedTheme ?? pick([...tags.keys()].filter(t => !relevant || active.has(t)),rand)
+        const all=tags.get(tag)
+        const candidates=needClass?classCandidates(all,g=>g.some(c=>c.hero===hero)):all
+        if(!candidates.length)return
+        const group=pick(candidates,rand)
         if (group.some(c => used.has(c))) return
         if (relevant && !deck.some(d => group.some(c =>
           links(d,c).includes(tag) || links(c,d).includes(tag)))) return
@@ -193,21 +204,59 @@ export function model(hero, { preferConcept = true, allowStrongPair = false, con
       }
       if (slot.kind === 'medium') {
         const tags = medium.get(fixedPeak ?? choosePeak(medium,weights,rand))
-        const available = [...tags.keys()].filter(t => !strongTags.has(t))
+        const available = connectedMedium ? [...tags.keys()] : [...tags.keys()].filter(t => !strongTags.has(t))
         if (!available.length) return
-        const pivot = boss ? available.filter(t => !usedTags.has(t)) : []
-        const tag = pick(pivot.length ? pivot : available,rand)
-        const {a,b,thirds} = pick(tags.get(tag),rand)
+        const pivot = boss && !connectedMedium ? available.filter(t => !usedTags.has(t)) : []
+        const tag = fixedTheme ?? pick(pivot.length ? pivot : available,rand)
+        const all=tags.get(tag)
+        const candidates=needClass?classCandidates(all,p=>p.a.hero===hero||p.b.hero===hero||p.thirds().some(c=>c.hero===hero)):all
+        if(!candidates.length)return
+        const {a,b,thirds} = pick(candidates,rand)
         if (used.has(a) || used.has(b)) return
-        const free = thirds().filter(c => !used.has(c))
+        const free = thirds().filter(c => !used.has(c)&&(!needClass||a.hero===hero||b.hero===hero||c.hero===hero))
         if (free.length) return {group:[a,b,pick(free,rand)],tag}
         return
       }
       const themed = slot.type === 'concept'
       const peak = fixedPeak ?? choosePeak(themed ? index.themed : index.patterns,weights,rand)
-      const found = weakGroup(index,peak,used,rand,themed)
+      const found = weakGroup(index,peak,used,rand,themed,fixedTheme,needClass)
       if (found && Boolean(found.concept) === themed) return {group:found.C,concept:found.concept}
     }
+    // The random fast path can miss a rare partner. Before falling back to
+    // neutral, look for a legal class pack within this exact peak and theme.
+    draw.findClass=(slot,used,peak,theme,seen)=>{
+      const legal=group=>group.every(c=>!used.has(c)) && group.some(c=>c.hero===hero) &&
+        !seen.has(group.map(c=>c.id).sort().join('|'))
+      if(slot.kind==='strong'){
+        const group=strong.get(peak)?.get(theme)?.find(g=>legal(g)&&(!relevant||
+          deck.some(d=>g.some(c=>links(d,c).includes(theme)||links(c,d).includes(theme)))))
+        return group && {group,tag:theme}
+      }
+      if(slot.kind==='medium'){
+        for(const {a,b,thirds} of medium.get(peak)?.get(theme)??[]){
+          if(used.has(a)||used.has(b))continue
+          const c=thirds().find(c=>legal([a,b,c]))
+          if(c)return {group:[a,b,c],tag:theme}
+        }
+        return
+      }
+      if(!index.classTiers.size)return
+      if(slot.type==='concept'){
+        const group=index.themed.get(peak)?.get(theme)?.find(legal)
+        return group && {group,concept:theme}
+      }
+      for(const pattern of index.patterns.get(peak)??[])for(let i=0;i<3;i++){
+        const [bTier,cTier]=pattern.filter((_,j)=>i!==j)
+        for(const a of index.classTiers.get(pattern[i])??[])for(const b of index.byTier.get(bTier)){
+          if(a===b||used.has(a)||used.has(b)||connected.get(a).has(b))continue
+          for(const c of index.byTier.get(cTier)){
+            if(c===a||c===b||connected.get(a).has(c)||connected.get(b).has(c)||!legal([a,b,c]))continue
+            if(!Object.keys(concepts).some(k=>[a,b,c].every(d=>hasConcept(d,k))))return {group:[a,b,c],concept:null}
+          }
+        }
+      }
+    }
+    return draw
   }
   return { offer, slotSampler, pool, starter: rules.starters[hero].map(id => byId.get(id)) }
 }

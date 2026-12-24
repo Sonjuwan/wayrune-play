@@ -298,7 +298,7 @@ export function makePresentationPlan(before, after, animation) {
                 drawIndex = 0;
             }
             const firstThree = ++drawIndex <= 3;
-            const duration = ms(e.burnedCardId ? firstThree ? 1260 : 980 : firstThree ? DRAW_TIMING.readable : DRAW_TIMING.accelerated);
+            const duration = ms(e.burnedCardId ? firstThree ? 1260 : 980 : firstThree ? Math.max(740, DRAW_TIMING.readable) : Math.max(470, DRAW_TIMING.accelerated));
             room = stateRoom(step);
             if (room.state && counts) {
                 const state = room.state;

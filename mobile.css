@@ -427,6 +427,9 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 }
 #root .battle-settings-dialog .battle-settings-header:has(.wr-exit-game)>*{grid-column:auto;grid-row:1}
 
+.trail-board .trail-node {width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}
+.trail-board .trail-icon {font-size:1.45rem;line-height:1}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}

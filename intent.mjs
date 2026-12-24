@@ -24,7 +24,7 @@ export function fire(s,hit){
  const buff=(m,x)=>{m.attack+=x;m.temporaryAttack=(m.temporaryAttack||0)+x}
  const hp=(m,x)=>{m.health+=x;m.maxHealth+=x}
  const first=list[0],alive=list.filter(Boolean)
- s.history.push({message:'예고 판정 · '+text,turn:s.turn,player:1})
+ s.history.push({message:'효과 발동 · '+text,turn:s.turn,player:1})
  if(id==='12'&&!late){s.players.forEach((q,i)=>[...q.board].forEach(m=>hit(i,m,1)));return}
  if(id==='10E'){if(first)p.board.filter(m=>m!==first).forEach(m=>buff(m,2));return}
  if(id==='12'){if(first){buff(first,3);p.heroAttack+=2}return}
