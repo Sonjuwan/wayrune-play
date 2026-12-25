@@ -56,12 +56,26 @@ export function rewardPackName(run,index){
  return tag&&group.some(c=>c.gives.includes(tag))&&group.some(c=>c.uses.includes(tag)) ? html(tag)+' 연계' : '카드 묶음'
 }
 
+// Keep the same reading order when the art shrinks to a square thumbnail.
+function brief(c,tier){
+ return tierMark(tier)+cost(c)+'<span>'+types[c.kind]+'</span>'
+}
+export function cardTile(id,{label='',compact=false}={}){
+ const c=card(id),meta=byId.get(id)
+ const stats=c.attack==null?'':'<span class="tile-stats" aria-label="공격력 '+c.attack+' '+(c.health!=null?'생명력 ':'내구도 ')+(c.health??c.durability)+'">'+c.attack+' / '+(c.health??c.durability)+'</span>'
+ return '<span class="card-tile" data-card="'+html(id)+'" data-wr-faction="'+html(meta.hero)+'">'+
+  '<span class="tile-art paint paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
+  '<span class="tile-title">'+(label?'<b>'+html(label)+'</b>':'')+cardNameplate(c)+'</span>'+
+  '<span class="tile-meta">'+brief(c,meta.tier)+stats+'</span>'+
+  (compact?'':'<span class="tile-effect">'+effectHtml(effect(c))+'</span>')+'</span>'
+}
+
 export function rewardCard(id,deck=[]){
  const owned=deck.filter(copy=>copy===id).length
  const c=card(id),meta=byId.get(id)
  return '<span class="paint offer-art paint'+artwork[c.id]+'" aria-hidden="true"></span>'+
   '<span class="offer-copy" data-wr-faction="'+html(meta.hero)+'">'+cardNameplate(c)+
-  '<span class="offer-meta">'+cost(c)+'<span>'+types[c.kind]+'</span>'+tierMark(meta.tier)+(owned?'<span class="in-deck">덱 '+owned+'장</span>':'')+'</span></span>'
+  '<span class="offer-meta">'+brief(c,meta.tier)+(owned?'<span class="in-deck">덱 '+owned+'장</span>':'')+'</span></span>'
 }
 
 // Carry original indexes so selection, prices and newly gained protection follow the copy.

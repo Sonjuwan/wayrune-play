@@ -19,7 +19,7 @@ import {buildParam,checkpoint,SaveConflict,compareVersions,resumeParam} from './
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {effectHtml,costOrder,tierMark,cardNameplate,deckStats,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
+import {cardTile as tile,effectHtml,costOrder,cardNameplate,deckStats,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
 import {protectGameTouches,toggleLandscape,quickLandscape,landscapeControl} from './battle-screen.mjs'
 protectGameTouches(document)
@@ -124,11 +124,6 @@ document.addEventListener('click',ev=>{
 const tips=['방어도 +2','적 영웅에게 피해 2','대상에게 피해 1','1/2 단검 장착','이번 턴 공격력 +1, 방어도 +1','대상의 생명력 2 회복','카드 1장 뽑고 자신에게 피해 2','1/1 보병 소환','무작위 기본 토템 소환']
 const sigil=h=>picture('hero-'+h,'icon')
 function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
-function info(c,cost=c.cost,tier){
- const type={minion:'하수인',weapon:'무기',spell:'주문',secret:'비밀',coin:'동전'}[c.kind]
- return picture(c.id,'thumbnail')+'<span class="cardhead"><i>'+cost+'</i>'+cardNameplate(c)+'</span><small>'+type+(tier!=null?' · '+tierMark(tier):'')+(c.attack!=null?' · ⚔ '+c.attack+' / '+(c.health??c.durability):'')+'</small><span class="desc">'+effectHtml(c.description||'기본 '+type)+'</span>'
-}
-const tile=id=>info(g.card(id),undefined,g.byId.get(id).tier)
 function deck(ids=r.deck,label='모험 덱',hero=r?.stageMap===1?r.hero:null,mode='deck'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+(hero?wayPanel(hero,ids,undefined,mode):'')+(mode==='deck'&&r?.items?linkPanel(r):'')+deckList(ids)
 }
@@ -320,7 +315,9 @@ function map(){
  return journeyMap(r,{btn,overview,inspect,journal})+(r.items?'<div class="item-access">'+btn('유물 '+r.items.stage.slots.filter(Boolean).length+' · 포션 '+r.items.vials.filter(Boolean).length,()=>show(itemPage(r,{btn,show,commit,confirmDo},true),'it-replace'),'it-bag')+'</div>':'')
 }
 function readCard(id){
- show('<div class="reward-reader-face"></div>','reward-reader')
+ const c=g.card(id),copy=c.detailDescription||c.description||''
+ const notes=copy.length>27?'<div class="reward-effect" aria-label="카드 효과">'+effectHtml(copy)+'</div>':''
+ show('<div class="reward-reader-face"></div>'+notes,'reward-reader')
  modal.setAttribute('aria-label',displayCardName(g.card(id))+' 확대 카드')
  releaseReader=mountRewardFace(modal.querySelector('.reward-reader-face'),id)
 }

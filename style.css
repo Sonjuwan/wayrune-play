@@ -102,7 +102,7 @@ dialog a{color:#ffcf85}
 }
 body:has(.lobby) .land,body:has(.lobby):before{display:none}
 .lobby{
- --scene:url("dusk.webp?wr=0.50.0");isolation:isolate;position:relative;
+ --scene:url("dusk.webp?wr=0.51.0");isolation:isolate;position:relative;
  width:100%;min-height:100vh;min-height:100dvh;margin:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
  display:grid;align-items:center;color:#fff1cf;background:#071c22
 }
@@ -453,10 +453,6 @@ dialog.it-replace{width:min(1040px,96vw);max-width:96vw}
 .tale-deals{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));margin:12px 0}
 .tale-deals article,.tale-preview{min-width:0;border:1px solid #6e9391;background:#091d26a3;padding:12px;border-radius:9px;line-height:1.46}
 .tale-deals article{display:flex;flex-direction:column;gap:8px}
-.tale-deals .card-facts{padding:0;margin:0;flex:1;align-items:start;display:flex;flex-wrap:wrap;gap:9px}
-.tale-deals .card-facts div{flex:1 1 135px}
-.tale-deals .card-facts p{margin:0 0 4px}
-.tale-deals .card-facts .detail-art{width:56px;height:56px;flex:none}
 .tale-deals article>b,.tale-preview>b{color:var(--wheat)}
 .tale-preview details{margin-top:5px}
 .tale-preview summary{cursor:pointer;color:var(--sea);padding:4px}

@@ -1,7 +1,7 @@
-import {card,byId} from './game.mjs'
+import {card} from './game.mjs'
 import {economy} from './journey.mjs'
 import {exchanges,supplyDelta,unavailable} from './supply.mjs'
-import {costOrder,html,cardFacts,deckStats} from './cards-view.mjs'
+import {costOrder,html,cardTile,deckStats} from './cards-view.mjs'
 import {displayCardName} from './display.mjs'
 import {changePreview} from './deck-links.mjs'
 import {pairRows} from './stop-view.mjs'
@@ -51,15 +51,15 @@ export function storySheet(run,event,{btn,open,commit,route}){
    '<div class="tale-strip">'+back(choose)+'<span>덱 '+run.deck.length+'장 · 보호 중 '+run.protect+'장</span></div>'+
    '<div class="tale-slots">'+costOrder(run.deck).map(({id,index})=>{
     const locked=index>=run.deck.length-run.protect
-    const detail=locked?'새 카드 · 보호 중':index===run.items?.forge?'합성 카드':card(id).cost+'마나'
-    return btn('<small>T'+byId.get(id).tier+' · '+detail+'</small><b>'+name(id)+'</b>',locked?null:()=>kind==='swap'?targets(index):
+    const detail=locked?'새 카드 · 보호 중':index===run.items?.forge?'합성 카드':''
+    return btn(cardTile(id,{compact:true,label:detail}),locked?null:()=>kind==='swap'?targets(index):
      review({kind,index},()=>slots(kind)),'tale-slot','data-tale-slot="'+index+'"')
    }).join('')+'</div>')
  }
  function targets(index){
   const id=run.deck[index]
   open(()=>step(name(id)+' 교환')+back(()=>slots('swap'),'다른 카드 선택')+
-   '<div class="tale-deals">'+exchanges(run,event,id).map(to=>'<article><b>'+name(to)+'</b>'+cardFacts(to)+
+   '<div class="tale-deals">'+exchanges(run,event,id).map(to=>'<article>'+cardTile(to)+
     btn('교환 미리보기',()=>review({kind:'swap',index,to},()=>targets(index)),'tale-target','data-tale-to="'+to+'"')+'</article>').join('')+'</div>')
  }
  function review(choice,goBack){
@@ -67,7 +67,7 @@ export function storySheet(run,event,{btn,open,commit,route}){
   const changes=()=>{
    if(!x)return '<div class="tale-preview"><b>보유 골드　'+run.gold+' → '+(run.gold+economy.supply)+'</b><p>덱은 그대로 유지합니다.</p></div>'
    const diff=changePreview(run.deck,x.removed.length?[index]:[],x.added)
-   const face=(id,action)=>'<article><b>'+action+'　'+name(id)+'</b>'+cardFacts(id)+'</article>'
+   const face=(id,action)=>'<article>'+cardTile(id,{label:action})+'</article>'
    const pairs=(list,label)=>list.length?'<details><summary>'+label+' '+list.length+'쌍</summary>'+pairRows(list)+'</details>':''
    return '<div class="tale-deals">'+x.removed.map(id=>face(id,'제거')).join('')+x.added.map(id=>face(id,'획득')).join('')+'</div>'+
     '<div class="tale-preview"><b>덱 '+run.deck.length+' → '+diff.next.length+'장 · 평균 '+deckStats(run.deck).average+' → '+deckStats(diff.next).average+'마나</b>'+
