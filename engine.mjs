@@ -161,7 +161,7 @@ function draw(s           , id          , deferLethal=false,resolver          ,s
   }
   // Full hand burns the drawn card; no fatigue while deck still has cards.
   const burned=p.hand.length>=RULES.maxHand;
-  if(!burned){card.drawTurn=s.turn;p.hand.push(card);}
+  if(!burned){card.drawTurn=s.turn;p.hand.push(card);if(!id&&s.gear)items.drew(s,card);}
   emitVisual(s,{kind:'draw',side:id,burned,...(burned?{burnedCardId:card.cardId}:{})});
   if(!burned){
     if(s.phase==='playing'&&source===id&&observingCombat(s))emitCombat(s,{kind:'draw',owner:id});
@@ -264,7 +264,7 @@ export function createGame(catalog         , decks              , options       
     }
     const startingLarge=decks[id].cards.filter(cardId=>catalog[cardId].kind==='minion'&&catalog[cardId].cost>=6).length;
     if(startingLarge)p.startingLargeMinions=startingLarge;
-    p.deck = decks[id].cards.map(cardId=>({...instance(s,cardId),startDeckOwner:id}));
+    p.deck = decks[id].cards.map(cardId=>({...instance(s,cardId),startDeckOwner:id}));if(id===0&&Number.isInteger(options.forgedSlot)&&p.deck[options.forgedSlot])s.forgedId=p.deck[options.forgedSlot].instanceId;
     if(config?.openingOrder){
       const prefix=config.openingOrder.map(cardId=>{
         const index=p.deck.findIndex(card=>card.cardId===cardId);
@@ -341,8 +341,8 @@ function damage(s          ,target          ,amount       ,resolver          ,ca
       triggerSecrets(s,target.player,'friendlyHeroLethal',target,undefined,undefined,amount,resolver?{...resolver,settle:()=>{}}:undefined);
       if(p.heroImmuneThisTurn){emitVisualBoundary(s,{kind:'prevented',side:target.player,target:visualTarget(target),reason:'immune'});return 0;}
     }
-    const absorbed=Math.min(p.armor,amount);
-    const before=p.health,healthAfter=before-(amount-absorbed);p.armor-=absorbed;p.health=Math.max(0,healthAfter);if(!combat&&cause?.owner===target.player&&before>p.health)p.selfDamageHealth=(p.selfDamageHealth??0)+before-p.health;log(s,target.player,`영웅 피해 ${before-p.health}${absorbed?` (방어도 ${absorbed} 소모)`:''}`);const actual=absorbed+before-p.health;if(actual>0)emitVisual(s,{kind:'damage',target:visualTarget(target),side:target.player,amount,armorAbsorbed:absorbed,...(healthAfter<=0?{lethalHealth:healthAfter}:{})});observeDamage(s,cause,target.player,'hero',actual);return actual>0?amount:0;
+    if(s.gear&&!target.player){amount=items.shield(s,amount);if(!amount)return 0;}const absorbed=Math.min(p.armor,amount);
+    const before=p.health,healthAfter=before-(amount-absorbed);p.armor-=absorbed;p.health=Math.max(0,healthAfter);if(s.gear&&!target.player)items.loss(s,before-p.health);if(!combat&&cause?.owner===target.player&&before>p.health)p.selfDamageHealth=(p.selfDamageHealth??0)+before-p.health;log(s,target.player,`영웅 피해 ${before-p.health}${absorbed?` (방어도 ${absorbed} 소모)`:''}`);const actual=absorbed+before-p.health;if(actual>0)emitVisual(s,{kind:'damage',target:visualTarget(target),side:target.player,amount,armorAbsorbed:absorbed,...(healthAfter<=0?{lethalHealth:healthAfter}:{})});observeDamage(s,cause,target.player,'hero',actual);return actual>0?amount:0;
   } else {
     const m=target.minion;
     if(m.health<=0)return 0;
@@ -352,7 +352,7 @@ function damage(s          ,target          ,amount       ,resolver          ,ca
       amount=Math.max(0,amount-protection.reduction);
       if(amount===0){emitVisualBoundary(s,{kind:'prevented',side:target.player,target:visualTarget(target),reason:'buffer'});return 0;}
     }
-    if(hasKeyword(m,'divineShield')){m.keywords=m.keywords .filter(k=>k!=='divineShield');log(s,target.player,`${s.catalog[m.cardId].name} 천상의 보호막 소모`);emitVisual(s,{kind:'shield',target:visualTarget(target),side:target.player});return 0;}
+    if(s.gear&&!target.player){amount=items.guard(s,m,amount,combat);if(!amount)return 0;}if(hasKeyword(m,'divineShield')){m.keywords=m.keywords .filter(k=>k!=='divineShield');log(s,target.player,`${s.catalog[m.cardId].name} 천상의 보호막 소모`);emitVisual(s,{kind:'shield',target:visualTarget(target),side:target.player});return 0;}
     const card=s.catalog[m.cardId];
     if(combat&&card.kind==='minion'&&card.tribe==='mech'){
       const allies=s.players[target.player].board.filter(x=>x.health>0);
@@ -369,7 +369,7 @@ function damage(s          ,target          ,amount       ,resolver          ,ca
     }
     if(amount>0&&m.buffer){amount=Math.max(0,amount-m.buffer.amount);delete m.buffer;}
     if(amount===0){emitVisualBoundary(s,{kind:'prevented',side:target.player,target:visualTarget(target),reason:'buffer'});return 0;}
-    const before=m.health;m.health=s.players[target.player].protectMinionsThisTurn?Math.max(1,m.health-amount):m.health-amount;
+    const before=m.health;m.health=s.players[target.player].protectMinionsThisTurn?Math.max(1,m.health-amount):m.health-amount;if(s.gear&&!target.player&&s.activePlayer&&before>m.health)m.wrHurt=s.turn;
     if(before>m.health){log(s,target.player,`${s.catalog[m.cardId].name} 피해 ${before-m.health}`);emitVisual(s,{kind:'damage',target:visualTarget(target),side:target.player,amount:before-m.health,...(m.health<=0?{lethalHealth:m.health}:{})});if(cause){observeDamage(s,cause,target.player,'minion',before-Math.max(0,m.health));if(m.health<=0){markMortal(s,m,cause);markPirateTrialDeath(s,m,cause.owner);} }}
     else {
       log(s,target.player,`${s.catalog[m.cardId].name} 생명력 보호`);
@@ -392,7 +392,7 @@ function summon(s          ,owner         ,cardId       ,card              ,posi
     (p.deployments??=[]).push({instanceId:card.instanceId,cardId});
   }
   insertBoardMinion(s,owner,slot??(position===undefined?boardSize(s,owner):boardSlotForIndex(s,owner,position)),m);
-  if(s.firstMinionSummons?.turn!==s.turn)s.firstMinionSummons={turn:s.turn,ids:[]};
+  if(!owner&&s.gear)items.summoned(s,m);if(s.firstMinionSummons?.turn!==s.turn)s.firstMinionSummons={turn:s.turn,ids:[]};
   const first=s.firstMinionSummons.ids;
   if(first.length<2&&!first.includes(m.instanceId))first.push(m.instanceId);
   if(!card)log(s,owner,`${def.name} 소환`);
@@ -506,7 +506,7 @@ function resolution(s          )          {
     if(c.kind==='hero'&&dealt&&c.player===s.activePlayer){
       for(const m of abilitySources(s,c.player,'painGrowth'))m.attack++;
     }
-    if(c.kind==='hero'&&!combat&&cause?.owner===c.player&&s.players[c.player].health<before)emit({kind:'selfDamage',owner:c.player,target:c});if(c.kind==='hero'&&(s.players[c.player].health<before||s.players[c.player].armor<armorBefore)&&c.player!==s.activePlayer&&s.phase==='playing')heroSecretEvents.push({owner:c.player,target:c,amount:n});if(c.kind==='minion'&&dealt)emit({kind:'damage',owner:c.player,target:c,combat,amount:before-Math.max(0,c.minion.health)});return dealt;},heal:(c,n,owner)=>{if(c.kind==='hero'){const p=s.players[c.player];const before=p.health;p.health=Math.min(p.maxHealth??RULES.heroHealth,p.health+n);if(p.health>before){if(owner===c.player){p.heroHealing=(p.heroHealing??0)+p.health-before;if(s.activePlayer===c.player)p.heroHealThisTurn=(p.heroHealThisTurn??0)+p.health-before;}emitVisual(s,{kind:'heal',target:visualTarget(c),side:c.player,amount:p.health-before});if(owner===c.player&&observingCombat(s))emitCombat(s,{kind:'heal',owner,amount:p.health-before});emit({kind:'heal',owner:c.player,target:c,amount:p.health-before});}}else{const before=c.minion.health;const excess=before+n-c.minion.maxHealth;c.minion.health=Math.min(c.minion.maxHealth,before+n);if(excess>0)emit({kind:'overheal',owner:c.player,target:c,amount:excess});if(c.minion.health>before){if(c.minion.health>0&&observingCombat(s))clearMortal(s,c.minion);emitVisual(s,{kind:'heal',target:visualTarget(c),side:c.player,amount:c.minion.health-before});if(owner===c.player){const p=s.players[c.player];p.minionHealing=(p.minionHealing??0)+c.minion.health-before;c.minion.healedByOwnSide=c.player;if(observingCombat(s))emitCombat(s,{kind:'minionHeal',owner,amount:c.minion.health-before});}if(c.player===s.activePlayer&&owner===c.player&&c.minion.health===c.minion.maxHealth){
+    if(c.kind==='hero'&&!combat&&cause?.owner===c.player&&s.players[c.player].health<before)emit({kind:'selfDamage',owner:c.player,target:c});if(c.kind==='hero'&&(s.players[c.player].health<before||s.players[c.player].armor<armorBefore)&&c.player!==s.activePlayer&&s.phase==='playing')heroSecretEvents.push({owner:c.player,target:c,amount:n});if(c.kind==='minion'&&dealt)emit({kind:'damage',owner:c.player,target:c,combat,amount:before-Math.max(0,c.minion.health)});return dealt;},heal:(c,n,owner)=>{if(c.kind==='hero'){const p=s.players[c.player];const before=p.health;p.health=Math.min(p.maxHealth??RULES.heroHealth,p.health+n);if(s.gear&&!c.player&&p.health>before)items.healed(s,c,before,owner);if(p.health>before){if(owner===c.player){p.heroHealing=(p.heroHealing??0)+p.health-before;if(s.activePlayer===c.player)p.heroHealThisTurn=(p.heroHealThisTurn??0)+p.health-before;}emitVisual(s,{kind:'heal',target:visualTarget(c),side:c.player,amount:p.health-before});if(owner===c.player&&observingCombat(s))emitCombat(s,{kind:'heal',owner,amount:p.health-before});emit({kind:'heal',owner:c.player,target:c,amount:p.health-before});}}else{const before=c.minion.health;const excess=before+n-c.minion.maxHealth;c.minion.health=Math.min(c.minion.maxHealth,before+n);if(excess>0)emit({kind:'overheal',owner:c.player,target:c,amount:excess});if(s.gear&&!c.player&&c.minion.health>before)items.healed(s,c,before,owner);if(c.minion.health>before){if(c.minion.health>0&&observingCombat(s))clearMortal(s,c.minion);emitVisual(s,{kind:'heal',target:visualTarget(c),side:c.player,amount:c.minion.health-before});if(owner===c.player){const p=s.players[c.player];p.minionHealing=(p.minionHealing??0)+c.minion.health-before;c.minion.healedByOwnSide=c.player;if(observingCombat(s))emitCombat(s,{kind:'minionHeal',owner,amount:c.minion.health-before});}if(c.player===s.activePlayer&&owner===c.player&&c.minion.health===c.minion.maxHealth){
         for(const m of abilitySources(s,c.player,'fullHealAttack'))if(once(s,m))c.minion.attack=c.minion.health;
       }
       emit({kind:'heal',owner:c.player,target:c,amount:c.minion.health-before});}}},draw:(id,source)=>{effectDraw(id,source);},drawCard:effectDraw,summon:(id,c,card,position,source=id,observe=true)=>{
@@ -523,7 +523,7 @@ function resolution(s          )          {
       const copy={...instance(s,subject.cardId),copyBaseStats:1         };
       if(ops.summon(id,subject.cardId,copy))log(s,id,`${s.catalog[subject.cardId].name} 복사본 소환`);
     }
-  },addCard:(id,c,noPartRecursion,discount,noDelayedReturn)=>{if(s.players[id].hand.length<RULES.maxHand)s.players[id].hand.push({...instance(s,c),...(noPartRecursion?{noPartRecursion:true}:{}),...(discount?{costDiscount:discount}:{}),...(noDelayedReturn?{noDelayedReturn:true}:{})});},weaponEquipped:owner=>emit({kind:'weaponEquipped',owner}),armor:(owner,amount)=>{if(amount>0){s.players[owner].armor+=amount;emit({kind:'armor',owner,amount});}},settle:()=>{
+  },addCard:(id,c,noPartRecursion,discount,noDelayedReturn)=>{if(s.players[id].hand.length<RULES.maxHand)s.players[id].hand.push({...instance(s,c),...(noPartRecursion?{noPartRecursion:true}:{}),...(discount?{costDiscount:discount}:{}),...(noDelayedReturn?{noDelayedReturn:true}:{})});},weaponEquipped:owner=>{if(!owner&&s.gear)items.weapon(s);emit({kind:'weaponEquipped',owner})},armor:(owner,amount)=>{if(amount>0){s.players[owner].armor+=amount;emit({kind:'armor',owner,amount});}},settle:()=>{
     if(s.phase==='finished'||processingDamage)return;
     // Damage reactions resolve before removing mortally wounded minions, so
     // armor and draw effects can trigger on their source's lethal damage.
@@ -585,7 +585,7 @@ function resolution(s          )          {
         delete s.players[player].pendingDemons;
         for(const _ of pending)ops.summon(player,'abyss_demon_22');
       }
-      for(const {id,m} of dead){const queueStart=queue.length,c=s.catalog[m.cardId],source={kind:'minion'         ,player:id,minion:m,deathPlacement:placements.get(m)};if(c)log(s,id,`${c.name} 사망`);emitVisual(s,{kind:'death',target:visualTarget(source),side:id});if(observingCombat(s))observedDeath(s,m,id);if(!m.silenced&&c?.kind==='minion'&&c.deathrattle)queue.push({owner:id,effects:c.deathrattle,source,deathrattle:true});if(m.deathrattleSummons?.length)queue.push({owner:id,effects:m.deathrattleSummons.map(cardId=>({kind:'summon',cardId,count:1})),source,deathrattle:true});if(m.deathrattleAttackSummons?.length)queue.push({owner:id,effects:m.deathrattleAttackSummons.map(cardId=>({kind:'summon',cardId,count:1,inheritAttack:true})),source,deathrattle:true});
+      for(const {id,m} of dead){const queueStart=queue.length,c=s.catalog[m.cardId],source={kind:'minion'         ,player:id,minion:m,deathPlacement:placements.get(m)};if(s.gear){items.died(s,id,m);if(!m.silenced&&m.wrRattle)queue.push({owner:id,effects:[{kind:"damage",target:"enemyHero",amount:2}],source,deathrattle:true,extra:true});}if(c)log(s,id,`${c.name} 사망`);emitVisual(s,{kind:'death',target:visualTarget(source),side:id});if(observingCombat(s))observedDeath(s,m,id);if(!m.silenced&&c?.kind==='minion'&&c.deathrattle)queue.push({owner:id,effects:c.deathrattle,source,deathrattle:true});if(m.deathrattleSummons?.length)queue.push({owner:id,effects:m.deathrattleSummons.map(cardId=>({kind:'summon',cardId,count:1})),source,deathrattle:true});if(m.deathrattleAttackSummons?.length)queue.push({owner:id,effects:m.deathrattleAttackSummons.map(cardId=>({kind:'summon',cardId,count:1,inheritAttack:true})),source,deathrattle:true});
         if(m.diedWhileAttacking&&id===s.activePlayer&&queue.length>queueStart&&s.players[id].board.some(ally=>{const def=s.catalog[ally.cardId];return ally.health>0&&!ally.silenced&&def.kind==='minion'&&def.repeatAttackDeathrattle;}))queue.push(...queue.slice(queueStart));
         emit({kind:'death',owner:id,target:source,combat:m.diedInCombat,deathNumber:deathNumbers.get(m)});if(id!==s.activePlayer&&s.phase==='playing')queue.push({owner:id,effects:[],source,deathSecret:true});}
     }while(changed);
@@ -598,11 +598,12 @@ function resolution(s          )          {
     while(queue.length&&(s             ).phase!=='finished'){
       requireRule(--budget>=0,'효과 연쇄 처리 한도를 초과했습니다.');
       const next=queue.shift() ;if(next.weapon&&s.players[next.owner].weapon!==next.weapon)continue;if(next.deathSecret){triggerSecrets(s,next.owner,'friendlyMinionDied',next.source,undefined,undefined,undefined,ops);continue;}if(next.live&&next.source.kind==='minion'&&(!s.players[next.owner].board.includes(next.source.minion)||next.source.minion.silenced))continue;
-      if(next.deathrattle){
+      if(next.deathrattle){if(s.gear&&!next.owner)items.echo(s,next.source.minion,next.extra||next.effects!==s.catalog[next.source.minion.cardId].deathrattle);
         emitVisual(s,{kind:'deathrattle',side:next.owner,target:visualTarget(next.source)});
         if(next.source.kind==='minion'&&!announcedRattles.has(next.source.minion)){announcedRattles.add(next.source.minion);emit({kind:'deathrattle',owner:next.owner,target:next.source});}
       }
-      resolveEffects(s,next.effects,{owner:next.owner,source:next.source,eventTarget:next.eventTarget,eventCardId:next.eventCardId,eventOwner:next.eventOwner,eventAmount:next.eventAmount,noDelayedReturn:next.noDelayedReturn,partCopy:next.partCopy},ops);
+if(s.gear&&next.deathrattle&&!next.owner)s.gear.echoing=true;      resolveEffects(s,next.effects,{owner:next.owner,source:next.source,eventTarget:next.eventTarget,eventCardId:next.eventCardId,eventOwner:next.eventOwner,eventAmount:next.eventAmount,noDelayedReturn:next.noDelayedReturn,partCopy:next.partCopy},ops);
+      if(s.gear)delete s.gear.echoing;
     }
     processing=false;
   }};
@@ -703,7 +704,7 @@ function triggerSecrets(s          ,owner         ,trigger              ,eventTa
     if(c.effects.some(e=>e.kind==='copyBasicMinion'&&e.from==='event'&&current?.kind==='minion'&&s.catalog[current.minion.cardId].cost<(e.minCostForArmor??Infinity))&&boardSize(s,owner)>=RULES.maxBoard)continue;
     if(c.eventMinionMinCost!==undefined&&(current?.kind!=='minion'||s.catalog[current.minion.cardId].cost<c.eventMinionMinCost))continue;
     if(c.effects.some(e=>e.kind==='redirectAttackRandom')&&eventAttacker?.kind==='hero'&&!s.players.some(p=>p.board.length))continue;
-    p.secrets=p.secrets.filter(x=>x.instanceId!==secret.instanceId);if(c.onlyOncePerGame)(p.secretsActivated??=[]).push(c.id);
+    p.secrets=p.secrets.filter(x=>x.instanceId!==secret.instanceId);if(!owner&&s.gear)items.secret(s);if(c.onlyOncePerGame)(p.secretsActivated??=[]).push(c.id);
     log(s,owner,`비밀 발동: ${c.name}`);
     emitVisual(s,{kind:'secretTriggered',cardId:c.id,side:owner});
     const ctx              ={owner,combatSource:'card',eventTarget:current,eventAttacker,eventDamage,lifesteal:c.keywords?.includes('lifesteal')};
@@ -778,7 +779,7 @@ function playCard(s           , id          , instanceId         , target       
   p.mana -= cost;if(def.kind==='secret')delete p.nextSecretFree;if(def.kind==='spell'||def.kind==='coin'||def.kind==='secret')delete p.nextSpellDiscount;
   if(def.kind==='spell')delete p.halfNextSpell;
   if(p.reservedCosts)p.reservedCosts=p.reservedCosts.filter(r=>!costReservationMatches(def,r,s.turn));
-  p.hand.splice(index, 1);
+  if(!id&&s.gear)items.card(s,card,def,index,cost);p.hand.splice(index, 1);
   const comboActive=p.cardsPlayedThisTurn>0;p.cardsPlayedThisTurn++;if(def.kind==='minion'){
     p.minionsPlayedThisTurn=(p.minionsPlayedThisTurn??0)+1;
     if(!p.playedMinionTribes?.includes(def.tribe))(p.playedMinionTribes??=[]).push(def.tribe);
@@ -828,7 +829,7 @@ function playCard(s           , id          , instanceId         , target       
         requireRule(boardSize(s,id)<RULES.maxBoard,'희생 후 하수인을 배치할 자리가 없습니다.');
       }
       const m=summon(s,id,def.id,card,undefined,slot) ;
-      if(def.id===pirateTrialId('cargo_hound')&&!def.pirateLoot){const candidates=largeHandCards(s.catalog,p.hand);if(candidates.length)s.pendingChoice={owner:id,cards:candidates,handDiscount:1};}
+      if(!id&&m&&s.gear)items.played(s,m,def);if(def.id===pirateTrialId('cargo_hound')&&!def.pirateLoot){const candidates=largeHandCards(s.catalog,p.hand);if(candidates.length)s.pendingChoice={owner:id,cards:candidates,handDiscount:1};}
       if(def.tribe==='elemental')p.lastElementalPlayTurn=s.turn;
       if(observingCombat(s))observedSummon(s,id,m);
       const source          ={kind:'minion',player:id,minion:m};const cardOps=resolution(s);cardOps.event({kind:'cardPlayed',owner:id,target:source});if(overloadCard)cardOps.event({kind:'overloadCardPlayed',owner:id,target:source,overload:overloadCard});cardOps.settle();
@@ -864,7 +865,7 @@ function playCard(s           , id          , instanceId         , target       
         else if(!s.pendingChoice)completeSpell(s,id,def,chosen);
       }break;
     }
-    case 'weapon':{p.weapon={attack:def.attack,durability:def.durability,cardId:def.id};const ops=resolution(s);ops.weaponEquipped(id);ops.settle();p.heroAttacksRemaining=Math.max(0,heroAttackLimit(s,id)-(p.heroAttacksMadeThisTurn??0));resolution(s).settle();if(effects)runEffects(s,effects,{owner:id,chosen,comboActive,combatSource:'card',lifesteal:def.keywords?.includes('lifesteal')});break;}
+    case 'weapon':{p.weapon={attack:def.attack+(card.handAttack??0),durability:def.durability,cardId:def.id};const ops=resolution(s);ops.weaponEquipped(id);ops.settle();p.heroAttacksRemaining=Math.max(0,heroAttackLimit(s,id)-(p.heroAttacksMadeThisTurn??0));resolution(s).settle();if(effects)runEffects(s,effects,{owner:id,chosen,comboActive,combatSource:'card',lifesteal:def.keywords?.includes('lifesteal')});break;}
     case 'secret':{
       if(!triggerSecrets(s,other(id),'enemyCastSpell')&&s.phase==='playing'){
         p.secrets.push(card);const ops=resolution(s);ops.event({kind:'spell',owner:id,cardId:def.id});ops.settle();
@@ -984,7 +985,7 @@ function attack(s          ,id         ,attackerId        ,target        )      
   if(s.phase==='playing'&&a.health>0&&s.players[id].board.includes(a)&&(d.kind==='hero'||s.players[d.player].board.includes(d.minion))){for(const owner of a.drawOnAttackOwners??[])if(s.phase==='playing')draw(s,owner);if(s.phase==='playing'){
     const def=s.catalog[a.cardId],ability=def.kind==='minion'&&!a.silenced?def.combatBonus:undefined;
     const bonus=ability&&d.kind==='minion'&&d.player!==id&&(!ability.higherAttack||d.minion.attack>a.attack)&&(!ability.taunt||hasKeyword(d.minion,'taunt'))&&s.catalog[d.minion.cardId].cost>=(ability.minCost??0)?ability:undefined;
-    let attackValue=a.attack+(bonus?.amount??0)+(a.temporaryWindfury?.turn===s.turn?a.temporaryWindfury.combatAttack:0);
+    let attackValue=a.attack+(s.gear?.single??0)+(bonus?.amount??0)+(a.temporaryWindfury?.turn===s.turn?a.temporaryWindfury.combatAttack:0);
     for(const ally of s.players[id].board){
       const card=s.catalog[ally.cardId];
       if(ally===a||ally.health<=0||ally.silenced||ally.combatBonusUsedTurn===s.turn||card.kind!=='minion')continue;
@@ -1086,7 +1087,7 @@ function heroPower(s          ,id         ,target        )      {
     case 14: requireRule(s.players.some(player=>player.board.some(m=>m.health<m.maxHealth)),'피해를 입은 하수인이 필요합니다.');break;
     case 15: requireRule((p.prairieFirstMinionCost??0)>=5,'이번 턴 첫 하수인에 마나를 5 이상 지불해야 합니다.');break;
   }
-  p.heroPowerUsed=true;p.mana-=power.cost;
+  p.heroPowerUsed=true;p.mana-=power.cost;if(!id&&s.gear)s.gear.power=power.cost;
   emitVisualBoundary(s,{kind:'powerUsed',side:id});
   if((power.prairieStage===1||power.prairieStage===7)&&chosen?.kind==='minion'&&!hasKeyword(chosen.minion,'taunt'))
     chosen.minion.tauntUntilStartOf=id;
@@ -1117,7 +1118,7 @@ export function applyAction(state           , actor          , action         , 
     requireRule(actor === s.activePlayer, '자신의 턴이 아닙니다.');
     requireRule(!s.pendingChoice||action.type==='chooseDeckCard','덱 카드 선택을 먼저 완료해야 합니다.');
     switch (action.type) {
-      case 'chooseDeckCard':{
+      case 'usePotion':items.use(s,actor,action);break;case 'chooseDeckCard':{
         const choice=s.pendingChoice;requireRule(choice?.owner===actor,'선택할 카드가 없습니다.');
         const card=choice.cards.find(c=>c.instanceId===action.instanceId);requireRule(card,'잘못된 카드 선택');
         delete s.pendingChoice;
@@ -1158,15 +1159,15 @@ export function applyAction(state           , actor          , action         , 
         }
         log(s,actor,choice.handDiscount||choice.copyStats?'손패 카드 선택 완료':'카드 선택 완료');
         if(choice.resolvedSpellId)completeSpell(s,actor,s.catalog[choice.resolvedSpellId]);
-        else if(!choice.scoutDiscount){const ops=resolution(s);ops.event({kind:'spell',owner:actor});ops.settle();}
+        else if(!choice.scoutDiscount&&!choice.wrTea){const ops=resolution(s);ops.event({kind:'spell',owner:actor});ops.settle();}
         break;
       }
       case 'playCard': playCard(s, actor, action.instanceId,action.target,action.position,action.choice,action.secondTarget,action.targets); break;
-      case 'attack': attack(s, actor, action.attackerId, action.target); break;
-      case 'heroAttack':heroAttack(s,actor,action.target);break;
+      case 'attack': if(s.gear)items.beforeAttack(s,actor,action);attack(s, actor, action.attackerId, action.target); break;
+      case 'heroAttack':if(s.gear)items.beforeAttack(s,actor,action);heroAttack(s,actor,action.target);break;
       case 'heroPower':heroPower(s,actor,action.target);break;
       case 'endTurn':{
-        turnEffects(s,actor,'endTurn');if(s.phase==='playing')resolvePirateReservations(s,actor,'end');const p=s.players[actor];p.heroAttack=0;delete p.protectMinionsThisTurn;delete p.nextSecretFree;delete p.nextSpellDiscount;delete p.freeSpellsThisTurn;
+        if(s.gear)items.end(s,actor);if(s.phase==="finished")break;turnEffects(s,actor,'endTurn');if(s.phase==='playing')resolvePirateReservations(s,actor,'end');const p=s.players[actor];p.heroAttack=0;delete p.protectMinionsThisTurn;delete p.nextSecretFree;delete p.nextSpellDiscount;delete p.freeSpellsThisTurn;
         for(const player of s.players){delete player.heroImmuneThisTurn;for(const m of player.board)delete m.immuneThisTurn;}
         if(s.phase==='playing')for(const player of s.players)for(const m of player.board)if(m.destroyAtEndOf?.includes(actor))destroyTimed(s,m,actor);
         resolution(s).settle();
@@ -1185,12 +1186,13 @@ export function applyAction(state           , actor          , action         , 
         if(p.heroFrozenThroughTurn!==undefined&&p.heroFrozenThroughTurn<=s.turn)delete p.heroFrozenThroughTurn;
         if(p.heroBoundThroughTurn!==undefined&&p.heroBoundThroughTurn<=s.turn)delete p.heroBoundThroughTurn;
         for(const m of p.board){if(m.frozenThroughTurn!==undefined&&m.frozenThroughTurn<=s.turn)delete m.frozenThroughTurn;if(m.boundThroughTurn!==undefined&&m.boundThroughTurn<=s.turn)delete m.boundThroughTurn;if(m.attackBlockedThrough!==undefined&&m.attackBlockedThrough<=s.turn)delete m.attackBlockedThrough;}
-        if(s.phase==='playing')returnTemporaryControl(s,actor);
+        if(s.gear)items.expire(s,actor);if(s.phase==='playing')returnTemporaryControl(s,actor);
         if(s.phase==='playing')startTurn(s, other(actor));break;
       }
       default: throw new RuleError('지원하지 않는 행동');
     }
   }
+  if(s.gear)items.after(state,s,actor,action);
   s.revision++;
   return s;
 }
@@ -1235,3 +1237,6 @@ export function getPlayerView(s           , viewer          )             {
   };
   return { phase: s.phase, activePlayer: s.activePlayer, firstPlayer: s.firstPlayer, turn: s.turn, winner: s.winner, reason: s.reason, revision: s.revision,history:s.history.map(({turn,player,message})=>({turn,player,message})), ...(s.pendingChoice?{choicePending:true}:{}), self: { ...publicPlayer(self),deckRemaining:countDeckCards(self.deck),...(self.featuredOpeningId?{featuredOpeningId:self.featuredOpeningId}:{}),...markers(viewer), ...(self.startingLargeMinions!==undefined?{startingLargeMinions:self.startingLargeMinions}:{}), ...privateBattleProgress(self),...(self.resolvedSpellIds?{resolvedSpellIds:[...self.resolvedSpellIds]}:{}),...(self.friendlyDeathCards?{friendlyDeathCards:[...self.friendlyDeathCards]}:{}), hand: structuredClone(self.hand),secrets:structuredClone(self.secrets), ...(s.pendingChoice?.owner===viewer?{pendingChoice:structuredClone(s.pendingChoice.cards),...(s.pendingChoice.bottomOthers?{bottomChoiceOthers:true}:{}),...(s.pendingChoice.handDiscount||s.pendingChoice.copyStats?{handChoice:true}:{}),...(s.pendingChoice.scryTop!==undefined?{choiceKind:'scry'         }:s.pendingChoice.peekOnly?{choiceKind:'peek'         }:s.pendingChoice.scoutDiscount?{choiceKind:'scout'         }:s.pendingChoice.copyStats?{choiceKind:'copy'         }:s.pendingChoice.recoverRemaining?{choiceKind:'recover'         }:{})}:{}) }, opponent: {...publicPlayer(s.players[other(viewer)]),...markers(other(viewer))} };
 }
+
+import {itemRules} from "./item-rules.mjs"
+const items=itemRules({requireRule,runEffects,draw,random,shuffle,summon,hasKeyword,refreshAuras,instance,hero,resolution,damage})

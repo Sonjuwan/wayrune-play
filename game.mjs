@@ -1,3 +1,5 @@
+import {equipBattle,bonus,nextItems,removedSlots,validateItems} from './item-state.mjs'
+export {startItems,chooseItem,upgrade} from './item-state.mjs'
 import {forgeOptions} from './forge.mjs'
 import {foeCards,encounterDeck} from './encounter-decks.mjs'
 import {chartFor,economy,reachable,recordChoice,restoreJourney,stageSeed} from './journey.mjs'
@@ -22,26 +24,30 @@ export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
 export function restore(json){
  const r=restoreJourney(JSON.parse(json))
  if(r.s)r.s.catalog=defs
+ validateItems(r)
  if(r.page==='battle'&&r.s?.phase==='finished')finish(r,r.s.winner)
  return recoverOffer(r)
 }
 const seed=(r,salt=0)=>(r.seed+Math.imul(r.step,7919)+Math.imul(r.attempt,104729)+salt)>>>0
 export function start(r,nodeId){
+ if(r.items?.pending||r.items?.evolve)throw Error('유물·포션 선택을 먼저 완료하세요.')
  const chart=chartFor(r),node=chart.find(n=>n.id===nodeId),id=node?.encounter??nodeId
  if(node?.type!=='battle'||(r.stageMap!==1&&parseInt(id)!==r.step)||!reachable(r,chart).includes(nodeId))throw Error('경로 오류')
  r.id=id;r.attempt++
  const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
  const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
  const foe=r.stageMap===1?encounterDeck(e,byId):{ids:e.deck.map(id=>byId.get(id).key),exclusive:[]}
- const s=createGame(catalog,[deck(r.hero,r.deck),{heroClass:other,cards:foe.ids}],{seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,exclusiveDeckIds:foe.exclusive,startingHealth:e.hp,skipOpeningCoin:true}]})
+ const s=createGame(catalog,[deck(r.hero,r.deck),{heroClass:other,cards:foe.ids}],{forgedSlot:r.items?.forge,seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,exclusiveDeckIds:foe.exclusive,startingHealth:e.hp,skipOpeningCoin:true}]})
  if(!r.retry)r.trail.push(nodeId)
  if(r.stageMap===1)r.protect=0
+ equipBattle(r,s,e)
  r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
 }
 export function act(r,a,runtime){
  const s=r.s,next=applyAction(s,s.activePlayer,a,runtime)
  if(runtime)runtime.result=next
  r.s=next
+ if(next.gear)r.items.vials=[...next.gear.vials]
  if(next.phase==='finished')return finish(r,next.winner)
  if(enemy(r).type==='보스'&&next.players[1].health<=enemy(r).hp/2)r.late=true
  if(next.turn!==s.turn&&next.activePlayer===0)next.intent=preview(next,r.id,r.late)
@@ -55,7 +61,7 @@ export function finish(r,winner){
  const zone=staged?(rank<6?1:rank<11?2:3):Math.ceil(r.step/4)
  const earnsReward=!final && winner!==null && (winner===0 || (e.type!=='보스' && r.lives>1))
  const nextReward=earnsReward ? prepareReward(r,models[r.hero]??=model(r.hero),zone+e.type,random(seed(r,17))) : null
- const gold=winner===0?economy.victory[e.type]:0
+ const gold=(winner===0?economy.victory[e.type]:0)+bonus(r,winner,e.type)
  r.gold+=gold
  r.log.push({id:r.id,winner,gold,turn:Math.ceil(r.s.turn/2)})
  delete r.s
@@ -72,10 +78,12 @@ export function take(r,k,removed=[]){
  const group=k===-1?[]:r.offer[k]
  if(removed.length!==Math.max(0,r.deck.length+group.length-36)||new Set(removed).size!==removed.length||removed.some(i=>!Number.isInteger(i)||!r.deck[i]))throw Error('교체 수 오류')
  recordChoice(r,group,removed.map(i=>r.deck[i]))
+ removedSlots(r,removed)
  r.deck=r.deck.filter((_,i)=>!removed.includes(i)).concat(group)
  r.protect=group.length;delete r.offer;delete r.rewardDetail;delete r.tag
  if(r.stageMap!==1&&[2,3].includes(r.step%4))r.page='camp'
  else advance(r)
+ nextItems(r)
 }
 function advance(r){r.page='map';r.step++;r.attempt=0;r.retry=false;if(r.stageMap!==1)r.protect=0}
 export function options(r,i){
@@ -89,6 +97,7 @@ export function forge(r,slots,to){
  const removed=slots.map(i=>r.deck[i])
  const next=r.deck.filter((_,i)=>!slots.includes(i)).concat(to)
  recordChoice(r,[to],removed)
+ if(r.items)r.items.forge=next.length-1
  r.deck=next;r.page='map';r.protect=0
 }
 export function camp(r,i=-1,to){
@@ -98,9 +107,11 @@ export function camp(r,i=-1,to){
   if(Array.isArray(i)){
    if(to!==undefined||i.length!==2||new Set(i).size!==2||!i.every(eligible)||r.deck.length<14)throw Error('제거할 카드 두 장을 고르세요.')
    recordChoice(r,[],i.map(j=>r.deck[j]))
+   removedSlots(r,i)
    r.deck=r.deck.filter((_,index)=>!i.includes(index))
   }else{
    if(!eligible(i)||!to||!options(r,i).includes(to))throw Error('교체할 카드 한 장을 고르세요.')
+   if(r.items?.forge===i)r.items.forge=-1
    recordChoice(r,[to],[r.deck[i]])
    r.deck[i]=to
   }

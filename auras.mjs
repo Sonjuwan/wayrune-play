@@ -24,7 +24,7 @@ export function refreshAuras(s          )     {
     for(const aura of card.auras??[])for(const target of board){
       if(target.minion===source.minion)continue;
       if(aura.target!=='allOtherMinions'&&source.owner!==target.owner)continue;
-      if(aura.target==='adjacentFriendlyMinions'&&Math.abs(source.index-target.index)!==1)continue;
+      if(source.minion.wrMute&&aura.target==='adjacentFriendlyMinions')continue;if(aura.target==='adjacentFriendlyMinions'&&Math.abs(source.index-target.index)!==1)continue;
       const def=s.catalog[target.minion.cardId];if(aura.tribe&&(def?.kind!=='minion'||def.tribe!==aura.tribe))continue;
       if(aura.diverseNeighbors){
         const left=board.find(b=>b.owner===source.owner&&b.index===source.index-1),right=board.find(b=>b.owner===source.owner&&b.index===source.index+1);

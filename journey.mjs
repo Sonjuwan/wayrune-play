@@ -1,3 +1,4 @@
+import {purchased,removedSlots} from './item-state.mjs'
 import {forgeResults} from './forge.mjs'
 import {byId,cards,random} from './offers.mjs'
 import {regionChart,topologyKey} from './route-map.mjs'
@@ -108,6 +109,7 @@ export function restoreJourney(r){
  return r
 }
 export function visitStop(r,id){
+ if(r.items?.pending||r.items?.evolve)throw Error('유물·포션 선택을 먼저 완료하세요.')
  const chart=chartFor(r),node=chart.find(n=>n.id===id)
  if(!node||node.type==='battle'||!reachable(r,chart).includes(id))throw Error('이어진 길을 선택하세요.')
  if(node.type==='shop'){
@@ -126,13 +128,15 @@ export function buyCard(r,id){
  const index=r.shop.stock.indexOf(id),price=economy.prices[index]
  if(index<0||r.shop.sold.includes(id))throw Error('구입할 수 없는 카드예요.')
  if(r.gold<price||r.deck.length>=36)throw Error('골드 또는 덱 빈자리를 확인하세요.')
- recordChoice(r,[id],[],price)
+ const refund=purchased(r,price)??0
+ recordChoice(r,[id],[],price-refund)
  r.gold-=price;r.deck.push(id);r.shop.sold.push(id);r.protect=0
 }
 export function removeAtShop(r,index){
  if(r.page!=='shop'||r.shop.removed||r.gold<economy.remove||r.deck.length<=12||
     !Number.isInteger(index)||index<0||index>=r.deck.length)throw Error('이 카드를 제거할 수 없어요.')
  recordChoice(r,[],[r.deck[index]],economy.remove)
+ removedSlots(r,[index])
  r.gold-=economy.remove;r.deck.splice(index,1);r.shop.removed=true
 }
 export function leaveShop(r){
