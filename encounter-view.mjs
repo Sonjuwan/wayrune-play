@@ -26,7 +26,7 @@ export function encounterFor(run,enemy){
 export function encounterBeat(foe,before,after,animation,enteredLate,catalog){
  if(!foe||!animation||after.phase!=='playing')return
  const {id}=foe
- if(enteredLate&&id==='04')return {kind:'phase',title:'2페이즈',line:'빗장을 걸어라. 내가 직접 막겠다!'}
+ if(enteredLate&&id==='04')return {kind:'phase',title:'2페이즈',line:after.history.at(-1)?.message==='효과 발동 · 수문 봉쇄 · 방어도 +3'?'수문 봉쇄 · 방어도 +3':'빗장을 걸어라. 내가 직접 막겠다!'}
  const previous=before.opponent.board,next=after.opponent.board
  const old=m=>previous.find(n=>n.instanceId===m.instanceId&&n.cardId===m.cardId)
  const prefix='wr_foe_'+id.toLowerCase()+'_'

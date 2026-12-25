@@ -172,6 +172,7 @@ export function validJourney(r){
  const atlas=staged?chartFor(r):[1,2,3].flatMap(i=>chartIn(r,i))
  const rooms=new Map(atlas.map(n=>[n.id,n]))
  if(new Set(r.trail).size!==r.trail.length||r.trail.some(id=>!rooms.has(id)))return false
+ if(r.encounterEdition!==undefined&&(!staged||r.encounterEdition!==1))return false
  if(r.supplyEdition!==undefined&&(!staged||r.supplyEdition!==1))return false
  if(!validChanges(r,rooms))return false
  // A card added between fights extends the protected suffix. Only

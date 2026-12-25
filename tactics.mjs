@@ -24,6 +24,19 @@ export function trades(view,catalog){
 }
 // Each prompt requires a specific card already shown by this opponent.
 const observations={
+ '01_c':'다음 턴에 포자의 공격력이 1 오릅니다. 지금 교환하면 피해가 얼마나 달라질까요?',
+ '02_c':'들개는 야수입니다. 피리꾼과 들개 중 누가 강화받을 수 있을까요?',
+ '03_c':'대장장이를 처치해도 이미 받은 방어도는 남습니다.',
+ '05_c':'재봉사가 이번 턴의 첫 카드였는지 사용 기록을 확인하세요.',
+ '06_c':'얼어붙은 내 하수인이 다시 공격할 때까지 전열을 지킬 수 있나요?',
+ '07_c':'심부름꾼을 처치하면 상대가 카드를 뽑습니다. 침묵을 쓸 수 있나요?',
+ '09_c':'약초꾼은 부상당한 아군의 생명력을 2까지 회복합니다.',
+ '10_c':'신병이 둘 늘었나요? 전장에 남은 칸도 살펴보세요.',
+ '11_c':'도발을 뚫는 데 필요한 공격력과 남는 공격력을 비교해 보세요.',
+ '02e_c':'보초가 살아 있으면 상대 턴마다 들개가 한 마리 더 나올 수 있어요.',
+ '06e_c':'세공사가 있으면 상대의 피해 주문이 더 강해집니다.',
+ '10e_c':'기수가 살아 있으면 상대 턴마다 신병이 한 명 더 나올 수 있어요.',
+ '04_c':'도발을 처치한 뒤에도 할렌의 남은 방어도를 확인하세요.',
  '01_a':'턴 시작에 자라는 묘목의 현재 생명력과 내 하수인의 공격력을 비교해 보세요.',
  '02_b':'몰이 신호는 야수에게만 쓰는 한 턴 강화입니다. 현재 야수와 다른 하수인을 구분해 보세요.',
  '03_b':'피해를 나눠 주면 수선공이 회복시킬 자리가 생깁니다. 한 곳에 모으면 어떻게 될까요?',
@@ -51,7 +64,7 @@ export function sightings(view,id,catalog){
     health:card.health,count,turn,observation:observations[card.id.slice(7)]})
   }
   if(/^효과 (발동|불발) · /.test(message))effects.push({turn,message})
-  if(/ 사용($| \()|^비밀 설치$|^영웅 능력/.test(message))recent.push({turn,message})
+  if(/ 사용($| \()|^비밀 설치$|^비밀 발동: |^영웅 능력/.test(message))recent.push({turn,message})
  }
  return {cards:[...seen.values()].sort((a,b)=>b.turn-a.turn),effects:effects.slice(-3).reverse(),recent:recent.slice(-6).reverse()}
 }

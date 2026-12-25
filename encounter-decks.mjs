@@ -36,13 +36,35 @@ const encounters={
  '04':[unit('물문장 선봉',2,1,4,'도발.',{keywords:['taunt']}),
        unit('수문 기수',4,3,3,'전투의 함성: 양옆 하수인에게 +1/+1을 부여합니다.',{battlecry:[buff('adjacent',1,1)]})]
 }
-export const foeCards=Object.entries(encounters).flatMap(([id,pair])=>pair.map((card,i)=>({
- ...card,id:'wr_foe_'+id.toLowerCase()+'_'+(i?'b':'a'),class:'neutral',rarity:'basic',collectible:false
+
+// D204 adds one minion and, for six encounters, one existing class secret.
+const armor={kind:'armor',amount:2}
+const third={
+ '01':unit('이슬 머금은 포자',2,1,3,'내 턴이 시작될 때 공격력을 +1 얻습니다.',{startTurn:[buff('self',1,0)]}),
+ '02':unit('갈대 피리꾼',3,2,2,'전투의 함성: 1/2 갈대숲 들개를 소환합니다.',{battlecry:[summon(hound)]}),
+ '03':unit('덧댐 대장장이',3,2,3,'전투의 함성: 방어도를 2 얻습니다.',{battlecry:[armor]}),
+ '05':unit('암호 재봉사',3,3,2,'연계: 카드를 한 장 뽑습니다.',{battlecry:[{...draw,condition:{kind:'combo'}}]}),
+ '06':unit('강안의 결빙술사',4,3,4,'전투의 함성: 적 하수인 하나를 빙결시킵니다.',{targetRule:'enemyMinion',battlecry:[{kind:'freeze',target:'chosen'}]}),
+ '07':unit('잿빛 심부름꾼',4,3,3,'죽음의 메아리: 카드를 한 장 뽑습니다.',{deathrattle:[draw]}),
+ '09':unit('설봉의 약초꾼',3,2,4,'전투의 함성: 아군 하수인 하나의 생명력을 2 회복합니다.',{targetRule:'friendlyMinion',battlecry:[heal('chosen',2)]}),
+ '10':unit('뒷줄의 기수',3,2,2,'전투의 함성: 1/1 신병을 둘 소환합니다.',{battlecry:[{...summon('__squire'),count:2}]}),
+ '11':unit('성벽의 옹이',3,2,5,'도발.',{keywords:['taunt']}),
+ '02E':unit('갈대굴 보초',4,2,4,'내 턴이 끝날 때 1/2 갈대숲 들개를 소환합니다.',{endTurn:[summon(hound)]}),
+ '06E':unit('공명 세공사',4,3,4,'주문 공격력 +1.',{spellDamage:1}),
+ '10E':unit('해질녘 기수',4,2,4,'내 턴이 끝날 때 1/1 신병을 소환합니다.',{endTurn:[summon('__squire')]}),
+ '04':unit('수문 방패장',3,2,4,'도발. 전투의 함성: 방어도를 2 얻습니다.',{keywords:['taunt'],battlecry:[armor]})
+}
+const secrets={'02':'tripwire','06':'ice_barrier','10':'noble_sacrifice','02E':'snake_trap','06E':'mirror_entity','10E':'redemption'}
+export const foeCards=Object.entries(encounters).flatMap(([id,pair])=>[...pair,third[id]].map((card,i)=>({
+ ...card,id:'wr_foe_'+id.toLowerCase()+'_'+'abc'[i],class:'neutral',rarity:'basic',collectible:false
 })))
-export function encounterDeck(enemy,byId){
+export function encounterDeck(enemy,byId,edition=1){
  const source=enemy.deck.map(id=>byId.get(id))
  if(!encounters[enemy.id])return {ids:source.map(c=>c.key),exclusive:[]}
- const exclusive=['a','b'].map(suffix=>'wr_foe_'+enemy.id.toLowerCase()+'_'+suffix)
+ const exclusive=(edition===1?['a','b','c']:['a','b']).map(suffix=>'wr_foe_'+enemy.id.toLowerCase()+'_'+suffix)
+ const [a,b,c]=exclusive,replacements=[a,b,a,b]
+ if(c)replacements.push(c)
+ if(c&&secrets[enemy.id])replacements.push(secrets[enemy.id])
  let replaced=0
- return {exclusive,ids:source.map(c=>c.hero==='neutral'&&replaced<4?exclusive[replaced++%2]:c.key)}
+ return {exclusive,ids:source.map(c=>c.hero==='neutral'&&replaced<replacements.length?replacements[replaced++]:c.key)}
 }

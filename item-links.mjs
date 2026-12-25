@@ -118,7 +118,10 @@ function condition(r,id){
  }
  if(id==='R58')return t.firstBuy?'이미 첫 카드 구매를 마쳤어요.':'상점에서 첫 카드를 사기 전에 장착하세요.'
  if(id==='R39')return ['paladin','shaman'].includes(r.hero)?'내 영웅 능력으로 소환할 수 있어요.':'현재 기본 영웅 능력은 하수인을 소환하지 않아요.'
- if(id==='P53'||id==='R114')return '적 비밀 필요 · 1스테이지 적의 기본 덱에는 없어요.'
+ if(id==='P53'||id==='R114'){
+  if(r.encounterEdition!==1)return '적 비밀 필요 · 1스테이지 적의 기본 덱에는 없어요.'
+  return id==='P53'?'적 비밀 필요 · 상대가 비밀을 설치한 뒤 사용하세요.':'적 비밀 필요 · 손에 주문을 남겨 두고 비밀을 제거하세요.'
+ }
  if(id==='R64'&&!t.vials.includes('P15'))return '방어도와 반향 도료가 필요해요.'
  if(['R30','R09'].includes(id)&&['rogue','druid'].includes(r.hero))return '영웅 능력으로 직접 공격을 준비할 수 있어요.'
  if(id==='P15'&&r.hero==='warrior')return '전사 영웅 능력으로 방어도를 준비하세요.'

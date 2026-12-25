@@ -5,6 +5,7 @@ import {foeCards,encounterDeck} from './encounter-decks.mjs'
 import {chartFor,economy,reachable,recordChoice,restoreJourney,stageSeed} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
 import {snapshotBattleCatalog} from './catalog-snapshot.mjs'
+import {log} from './rules.mjs'
 import {candidates} from './simulate.mjs'
 import {preview} from './intent.mjs'
 import {raw,enemies} from './data.mjs'
@@ -17,7 +18,7 @@ export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
 export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[],mapFrom:1})
 // fresh also constructs historical three-region runs for saved-game regression tests.
 export function beginAdventure(hero,seed,previous){
- return {...fresh(hero,stageSeed(seed,previous)),stageMap:1,roadEdition:2,supplyEdition:1,playMs:0}
+ return {...fresh(hero,stageSeed(seed,previous)),stageMap:1,roadEdition:2,supplyEdition:1,encounterEdition:1,playMs:0}
 }
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)
@@ -36,10 +37,11 @@ export function start(r,nodeId){
  r.id=id;r.attempt++
  const e=enemy(r),other=Object.keys(names).find(x=>names[x]===e.hero)
  const deck=(heroClass,ids)=>({heroClass,cards:ids.map(i=>byId.get(i).key)})
- const foe=r.stageMap===1?encounterDeck(e,byId):{ids:e.deck.map(id=>byId.get(id).key),exclusive:[]}
+ const foe=r.stageMap===1?encounterDeck(e,byId,r.encounterEdition??0):{ids:e.deck.map(id=>byId.get(id).key),exclusive:[]}
  const s=createGame(catalog,[deck(r.hero,r.deck),{heroClass:other,cards:foe.ids}],{forgedSlot:r.items?.forge,seed:seed(r),firstPlayer:0,seats:[{generationPool:pool},{generationPool:pool,exclusiveDeckIds:foe.exclusive,startingHealth:e.hp,skipOpeningCoin:true}]})
  if(!r.retry)r.trail.push(nodeId)
  if(r.stageMap===1)r.protect=0
+ if(r.encounterEdition===1)s.encounterEdition=1
  equipBattle(r,s,e)
  r.s=applyAction(s,1,{type:'mulligan',replace:[]});r.page='battle';r.late=false
 }
@@ -49,7 +51,14 @@ export function act(r,a,runtime){
  r.s=next
  if(next.gear)r.items.vials=[...next.gear.vials]
  if(next.phase==='finished')return finish(r,next.winner)
- if(enemy(r).type==='보스'&&next.players[1].health<=enemy(r).hp/2)r.late=true
+ const foe=next.players[1]
+ if(!r.late&&enemy(r).type==='보스'&&foe.health<=enemy(r).hp/2){
+  r.late=true
+  if(r.encounterEdition===1&&r.id==='04'&&foe.health>0){
+   foe.armor+=3
+   log(next,1,'효과 발동 · 수문 봉쇄 · 방어도 +3')
+  }
+ }
  if(next.turn!==s.turn&&next.activePlayer===0)next.intent=preview(next,r.id,r.late)
 }
 export function finish(r,winner){
@@ -175,7 +184,17 @@ export function* searchBot(s,e,stats={}){
   beam=next.sort((a,b)=>b.score-a.score).slice(0,width)
  }
  stats.used=used
- return best?.first||legal(s,1)[0]||end
+ const choice=best?.first||legal(s,1)[0]||end
+ // Secrets give no immediate board score. Spend leftover mana only on a
+ // legal play in the same masked view the search used.
+ if(choice.type==='endTurn'&&s.encounterEdition===1&&!base.pendingChoice){
+  const secrets=base.players[1].hand.filter(c=>base.catalog[c.cardId].kind==='secret')
+  if(secrets.length)for(const a of candidates(base,1)){
+   if(a.type!=='playCard'||!secrets.some(c=>c.instanceId===a.instanceId))continue
+   try{applyAction(base,1,a);return a}catch(err){if(!(err instanceof RuleError))throw err}
+  }
+ }
+ return choice
 }
 
 export function bot(s,e,stats={}){
