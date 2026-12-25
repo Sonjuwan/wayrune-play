@@ -40,18 +40,24 @@ export function upgrade(r,index){
  if(index!==null)r.items.stage=evolveRelic(r.items.stage,battles(r),index)
  r.items.evolve=false
 }
+// Reward and shop items share slot, duplicate and evolution rules.
+export function storeItem(r,id,index){
+ const t=r.items
+ if(relics.includes(id)){
+  ensure(!t.past.includes(id))
+  t.stage=equipRelic(t.stage,battles(r),index,id)
+  t.past.push(id)
+ }else{
+  ensure(potions.includes(id)&&Number.isInteger(index)&&index>=0&&index<3&&(!t.vials[index]||!t.vials.includes(null)))
+  t.vials[index]=id
+ }
+}
 export function chooseItem(r,id,index){
  const t=r.items,o=t.pending
  ensure(r.page==='map'&&o&&!t.evolve)
  if(id!==null){
   ensure(o.ids.includes(id))
-  if(o.kind==='relic'){
-   t.stage=equipRelic(t.stage,battles(r),index,id)
-   t.past.push(id)
-  }else{
-   ensure(Number.isInteger(index)&&index>=0&&index<3&&(!t.vials[index]||!t.vials.includes(null)))
-   t.vials[index]=id
-  }
+  storeItem(r,id,index)
  }
  if(o.kind==='relic')t.last=o.ids
  t.pending=null
@@ -76,6 +82,11 @@ export function removedSlots(r,slots){
 export function purchaseRefund(r,price){
  return r.items&&!r.items.firstBuy?Math.min(price,equipped(r)[58]??0):0
 }
+// A receipt records the net payment. The relic may have been replaced since.
+export function validFirstRefund(r,amount){
+ const t=r.items,x=book.R58
+ return t?.firstBuy&&t.past?.includes('R58')&&(amount===x.base||(t.stage?.spent&&amount===x.evolved))
+}
 export function purchased(r,price){
  const t=r.items
  if(!t||t.firstBuy)return
@@ -92,7 +103,8 @@ export function validateItems(r){
  ensure([t.last,t.past].every(xs=>Array.isArray(xs)&&new Set(xs).size===xs.length&&xs.every(x=>relics.includes(x))))
  const ps=progress(r)
  ensure(ps.every(x=>!x||t.past.includes(x.id)))
- ensure(t.past.length<=4&&t.last.length<=3&&typeof t.firstBuy==='boolean')
+ const bought=r.marketEdition===1&&Array.isArray(r.purchases)?r.purchases.filter(x=>relics.includes(x?.id)).length:0
+ ensure(t.past.length<=4+bought&&t.last.length<=3&&typeof t.firstBuy==='boolean')
  if(t.evolve)ensure(r.page==='map'&&ps.some(x=>x?.ready))
  if(t.pending){
   const expected=rolls(r,count(r))

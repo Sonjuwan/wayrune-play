@@ -1,7 +1,7 @@
 // Reconstruct the multiset after each recorded decision, never a shuffle or a drawn hand.
 import {chartFor,enemies} from './game.mjs'
 import {rules} from './offers.mjs'
-import {economy} from './journey.mjs'
+import {goldLedger} from './journey.mjs'
 import {deckList,deckStats,html} from './cards-view.mjs'
 import {deckPairs,compareDeck} from './deck-links.mjs'
 import {pairRows} from './stop-view.mjs'
@@ -15,16 +15,13 @@ export function historyOf(r){
  if(r.stageMap!==1||!rules.starters[r.hero])return null
  const atlas=new Map(chartFor(r).map(n=>[n.id,n]))
  const choices=r.deckChanges??[],visits=new Set(choices.map(x=>x.visit))
- let balance=economy.start
- for(const x of r.log)if(x.winner===0)balance+=x.gold??economy.victory[enemy(x.id).type]
  for(const [i,id] of r.trail.entries()){
   const node=atlas.get(id)
   if(!node)return null
-  if(node.type==='supply'&&!visits.has(i+1))balance+=economy.supply
   const terminal=i===r.trail.length-1&&(r.page==='lost'||r.page==='won'||r.retry)
   if(!terminal&&(node.type==='camp'||node.type==='battle')&&!visits.has(i+1))return null
  }
- if(balance-choices.reduce((sum,x)=>sum+x.spent,0)!==r.gold)return null
+ if(goldLedger(r,atlas).balance!==r.gold)return null
  const start=[...rules.starters[r.hero]]
  const frames=[{title:'시작 덱',deck:start,total:deckPairs(start).size,added:[],removed:[],gained:[],lost:[]}]
  for(const x of choices){

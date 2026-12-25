@@ -1,6 +1,8 @@
+import {marketPolicy} from './market.mjs'
+import {book} from './item-book.mjs'
 import {supplyAt,kindOf} from './supply.mjs'
 import {fusionUsed} from './forge.mjs'
-import {chartFor,economy,reachable} from './journey.mjs'
+import {chartFor,economy,goldLedger,reachable} from './journey.mjs'
 import {ids as art} from './art.mjs'
 import {enemies} from './data.mjs'
 
@@ -67,7 +69,8 @@ export function roomDetails(r,n,can,status,{btn,enter,hintsOnly=false}){
  const tale=n.type==='supply'&&supplyAt(r,chartFor(r),n.id)?.story
  const e=n.type==='battle'?enemy(n.encounter??n.id):null
  const details=e?'<small>'+e.type+'전</small><h2>'+e.name+'</h2>':
-  n.type==='shop'?'<h2>길목 상점</h2><p>T1 · T2 · T3 카드가 각각 '+economy.prices.join(' · ')+'골드예요. 한 장 제거는 '+economy.remove+'골드입니다.</p>':
+  n.type==='shop'?'<h2>길목 상점</h2><p>T1 · T2 · T3 카드가 각각 '+economy.prices.join(' · ')+'골드예요. 한 장 제거는 '+economy.remove+'골드입니다.</p>'+
+   (r.marketEdition===1&&r.items?'<p>유물 '+marketPolicy.relics+'종은 각 '+marketPolicy.relicPrice+'골드, 포션 '+marketPolicy.potions+'종은 각 '+marketPolicy.potionPrice+'골드예요. 물품마다 한 번씩 살 수 있어요.</p>':''):
   n.type==='camp'?'<h2>정비소</h2><p>카드 두 장을 제거하거나 한 장을 같은 티어의 카드로 교체합니다. '+(r.stageMap===1&&!fusionUsed(r)?'같은 티어 두 장을 한 티어 높은 한 장으로 합성할 수도 있어요. ':'')+'덱에는 최소 12장이 남아야 합니다.</p>':
   tale?'<small>보급소</small><h2>'+tale.title+'</h2><p>'+tale.opening+'</p>':
   '<h2>보급소</h2><p>이 길로 이동하면 '+economy.supply+'골드를 얻습니다.</p>'
@@ -143,6 +146,8 @@ export function journeyRecord(r,includeRows=true){
  const victories=r.log.filter(x=>x.winner===0)
  const earned=victories.reduce((n,x)=>n+(Number.isInteger(x.gold)?x.gold:economy.victory[enemy(x.id).type]),0)
  const elites=victories.filter(x=>enemy(x.id).type==='정예').length
+ const ledger=r.stageMap===1&&goldLedger(r)
+ const money=ledger&&ledger.balance===r.gold?'<div class="journey-gold">출발 '+economy.start+' · 보급소 +'+ledger.supply+' · 상점 −'+ledger.spent+' · 잔액 '+r.gold+'골드</div>':''
  const rows=r.log.map((x,i)=>{
   const foe=enemy(x.id)
   const outcome=x.winner===0?'승리':x.winner===1?'패배':'무승부'
@@ -150,7 +155,7 @@ export function journeyRecord(r,includeRows=true){
    '</div><b class="'+(x.winner===0?'win':x.winner===1?'loss':'draw')+'">'+outcome+'</b></li>'
  }).join('')
  return '<div class="journey-record"><b>총 '+r.log.length+'전 · '+wins+'승 '+losses+'패 '+draws+'무</b>'+
-  '<div>정예 '+elites+'승 · 총 '+turns+'턴 · 전투 수입 '+earned+'골드</div></div>'+
+  '<div>정예 '+elites+'승 · 총 '+turns+'턴 · 전투 수입 '+earned+'골드</div>'+money+'</div>'+
   (includeRows?'<ol class="fight-record" aria-label="전투 기록">'+rows+'</ol>':'')
 }
 
@@ -166,7 +171,7 @@ export function trailRecord(r,name){
   if(foe){
    while(cursor<r.log.length&&r.log[cursor].id===foe.id){
     const entry=r.log[cursor++]
-    const result=entry.winner===0?'승리　+'+economy.victory[foe.type]+'골드':
+    const result=entry.winner===0?'승리　+'+(entry.gold??economy.victory[foe.type])+'골드':
      entry.winner===1?'패배　−1 라이프':'무승부'
     lines.push('<span>'+Number(entry.turn)+'턴 · '+result+'</span>')
     if(entry.winner!==null&&!(entry.winner===1&&foe.type==='보스'))break
@@ -179,6 +184,10 @@ export function trailRecord(r,name){
     lines.push('<span>'+tale.title+' · '+action+'</span><span>'+ending+'</span>')
    }
    if(kind==='gold')lines.push('<span>+'+economy.supply+'골드</span>')
+  }
+  for(const x of (r.purchases??[]).filter(x=>x.visit===index+1)){
+   const old=x.replaced?' · '+book[x.replaced].name+' 교체':''
+   lines.push('<span class="added">구입　'+book[x.id].name+' · −'+x.spent+'골드'+old+'</span>')
   }
   for(const x of choices.filter(x=>x.visit===index+1)){
    const payment=x.spent?' · −'+x.spent+'골드':''

@@ -1,5 +1,6 @@
+import {marketOffers,validReceipts,itemQuote,buyItem} from './market.mjs'
 import {supplyAt,supplyDelta,validSupplyChange} from './supply.mjs'
-import {purchased,removedSlots} from './item-state.mjs'
+import {purchased,removedSlots,validFirstRefund} from './item-state.mjs'
 import {forgeResults} from './forge.mjs'
 import {byId,cards,random} from './offers.mjs'
 import {regionChart,topologyKey} from './route-map.mjs'
@@ -141,6 +142,18 @@ export function visitStop(r,id,choice){
  }else r.gold+=economy.supply
  r.trail.push(id)
 }
+function currentOffers(r){
+ if(r.page!=='shop'||!r.shop||!r.items||r.marketEdition!==1)return []
+ const room=chartFor(r).find(n=>n.id===r.trail.at(-1))
+ return marketOffers(r,room)
+}
+export function marketQuotes(r){
+ const offers=currentOffers(r)
+ return offers.map((_,i)=>itemQuote(r,offers,i))
+}
+export function buyGoods(r,index,slot){
+ return buyItem(r,currentOffers(r),index,slot)
+}
 export function buyCard(r,id){
  if(r.page!=='shop')throw Error('상점에서 구입할 수 있어요.')
  const index=r.shop.stock.indexOf(id),price=economy.prices[index]
@@ -174,7 +187,9 @@ export function validJourney(r){
  if(new Set(r.trail).size!==r.trail.length||r.trail.some(id=>!rooms.has(id)))return false
  if(r.encounterEdition!==undefined&&(!staged||r.encounterEdition!==1))return false
  if(r.supplyEdition!==undefined&&(!staged||r.supplyEdition!==1))return false
- if(!validChanges(r,rooms))return false
+ if(r.marketEdition!==undefined&&(!staged||r.marketEdition!==1))return false
+ if(!validChanges(r,rooms)||!validReceipts(r,rooms,marketOffers))return false
+ if(r.purchases&&goldLedger(r,rooms).balance!==r.gold)return false
  // A card added between fights extends the protected suffix. Only
  // transactions from this run can justify more than a reward pack.
  if(r.protect>3){
@@ -212,6 +227,18 @@ export function validJourney(r){
   Array.isArray(s.sold)&&new Set(s.sold).size===s.sold.length&&s.sold.every(id=>s.stock.includes(id))&&typeof s.removed==='boolean'
 }
 
+// Replay actual gold movements, including bonus gold and net card receipts.
+// Supply choices that changed the deck replaced that visit's gold award.
+export function goldLedger(r,rooms=new Map(chartFor(r).map(n=>[n.id,n]))){
+ const changes=r.deckChanges??[],visits=new Set(changes.map(x=>x.visit))
+ const battle=r.log.reduce((n,x)=>n+(x.winner===0?(x.gold??economy.victory[combat(x.id).type]):0),0)
+ const supply=r.trail.filter((id,i)=>rooms.get(id)?.type==='supply'&&!visits.has(i+1)).length*economy.supply
+ const services=changes.reduce((n,x)=>n+x.spent,0)
+ const goods=(r.purchases??[]).reduce((n,x)=>n+x.spent,0)
+ const spent=services+goods
+ return {battle,supply,services,goods,spent,balance:economy.start+battle+supply-spent}
+}
+
 // Optional, per-run history. Old saves do not contain earlier deck decisions.
 export function recordChoice(r,added,removed,spent=0){
  if(r.stageMap!==1||!r.trail.length)return
@@ -222,7 +249,7 @@ function validChanges(r,rooms){
  if(r.deckChanges===undefined)return true
  if(r.stageMap!==1||!Array.isArray(r.deckChanges)||r.deckChanges.length>r.trail.length*4)return false
  const cards=list=>Array.isArray(list)&&list.length<=3&&list.every(id=>byId.has(id))
- let last=0,count=0,forged=false
+ let last=0,count=0,forged=false,cardBought=false
  for(const x of r.deckChanges){
   if(!x||!Number.isInteger(x.visit)||x.visit<1||x.visit<last||x.visit>r.trail.length||
      !cards(x.added)||!cards(x.removed))return false
@@ -230,7 +257,10 @@ function validChanges(r,rooms){
   last=x.visit
   const room=rooms.get(r.trail[last-1]),a=x.added.length,b=x.removed.length
   if(room.type==='shop'){
-   if(count>4||a+b!==1||x.spent!==(b?economy.remove:economy.prices[byId.get(x.added[0]).tier-1])||!Number.isInteger(x.spent))return false
+   if(count>4||a+b!==1||!Number.isInteger(x.spent))return false
+   const price=b?economy.remove:economy.prices[byId.get(x.added[0]).tier-1]
+   if(x.spent!==price&&(b||cardBought||!validFirstRefund(r,price-x.spent)))return false
+   if(a)cardBought=true
   }else if(count>1||x.spent!==0)return false
   else if(room.type==='camp'){
    if(a===1&&b===2){
