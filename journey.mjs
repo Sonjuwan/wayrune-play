@@ -1,3 +1,4 @@
+import {forgeResults} from './forge.mjs'
 import {byId,cards,random} from './offers.mjs'
 import {regionChart,topologyKey} from './route-map.mjs'
 import {generateStage} from './stage-map.mjs'
@@ -182,7 +183,7 @@ function validChanges(r,rooms){
  if(r.deckChanges===undefined)return true
  if(r.stageMap!==1||!Array.isArray(r.deckChanges)||r.deckChanges.length>r.trail.length*4)return false
  const cards=list=>Array.isArray(list)&&list.length<=3&&list.every(id=>byId.has(id))
- let last=0,count=0
+ let last=0,count=0,forged=false
  for(const x of r.deckChanges){
   if(!x||!Number.isInteger(x.visit)||x.visit<1||x.visit<last||x.visit>r.trail.length||
      !cards(x.added)||!cards(x.removed))return false
@@ -192,7 +193,12 @@ function validChanges(r,rooms){
   if(room.type==='shop'){
    if(count>4||a+b!==1||x.spent!==(b?economy.remove:economy.prices[byId.get(x.added[0]).tier-1])||!Number.isInteger(x.spent))return false
   }else if(count>1||x.spent!==0)return false
-  else if(room.type==='camp'){if(!(a===1&&b===1||!a&&b===2))return false}
+  else if(room.type==='camp'){
+   if(a===1&&b===2){
+    if(forged||(r.page==='camp'&&x.visit===r.trail.length)||!forgeResults(r.hero,r.seed,x.visit,x.removed).some(c=>c.id===x.added[0]))return false
+    forged=true
+   }else if(!(a===1&&b===1||!a&&b===2))return false
+  }
   else if(room.type!=='battle'||!(a===3||!a&&!b))return false
  }
  return true

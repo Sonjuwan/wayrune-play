@@ -8,7 +8,7 @@ import {pairRows} from './stop-view.mjs'
 
 const enemy=id=>enemies.find(e=>e.id===id)
 const title=(node,x)=>node.type==='shop'?(x.added.length?'상점 구입':'상점 제거'):
- node.type==='camp'?(x.added.length?'정비소 교체':'정비소 제거'):enemy(node.encounter).name+(x.added.length?' 보상':' · 건너뜀')
+ node.type==='camp'?(x.added.length?(x.removed.length===2?'정비소 합성':'정비소 교체'):'정비소 제거'):enemy(node.encounter).name+(x.added.length?' 보상':' · 건너뜀')
 const same=(a,b)=>[...a].sort().join('|')===[...b].sort().join('|')
 export function historyOf(r){
  if(r.stageMap!==1||!rules.starters[r.hero])return null

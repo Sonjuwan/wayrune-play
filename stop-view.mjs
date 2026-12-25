@@ -53,3 +53,9 @@ export function stockPreview(r){
     '<div class="stock-pairs"><b>덱 연계 '+report.connected+'종</b>'+item.deck.map(p=>facts(p.id)).join('')+'</div></article>'
   }).join('')+'</div><p class="pair-note">각 카드를 한 장씩 따로 살 때의 변화예요. 이름을 눌러 효과를 확인하고, 닫은 뒤 상점에서 구입하세요.</p>'
 }
+export function forgePreview(deck,slots,result){
+ const diff=changePreview(deck,slots,[result])
+ return {summary:'<div class="change-summary">'+deck.length+' → '+diff.next.length+'장 · 평균 '+
+  deckStats(deck).average+' → '+deckStats(diff.next).average+'마나<br>연계 −'+diff.lost.length+'쌍 · +'+diff.gained.length+'쌍</div>',
+  links:changes(diff)}
+}

@@ -1,3 +1,4 @@
+import {forgeOptions} from './forge.mjs'
 import {foeCards,encounterDeck} from './encounter-decks.mjs'
 import {chartFor,economy,reachable,recordChoice,restoreJourney,stageSeed} from './journey.mjs'
 import {createCatalog,createGame,applyAction,RuleError} from './engine.mjs'
@@ -82,6 +83,13 @@ export function options(r,i){
  const rand=random(seed(r,43+i)),c=card(r.deck[i])
  return cards.filter(x=>['neutral',r.hero].includes(x.hero)&&x.id!==r.deck[i]&&x.tier===byId.get(r.deck[i]).tier)
  .map(x=>[Math.abs(c.cost-card(x.id).cost)+rand(),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1])
+}
+export function forge(r,slots,to){
+ if(!forgeOptions(r,slots).some(c=>c.id===to))throw Error('합성 재료와 결과를 다시 확인하세요.')
+ const removed=slots.map(i=>r.deck[i])
+ const next=r.deck.filter((_,i)=>!slots.includes(i)).concat(to)
+ recordChoice(r,[to],removed)
+ r.deck=next;r.page='map';r.protect=0
 }
 export function camp(r,i=-1,to){
  if(r.page!=='camp')return

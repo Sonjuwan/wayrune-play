@@ -647,6 +647,25 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 .ways .card-facts{grid-template-columns:minmax(42px,21%) minmax(0,1fr);padding:4px}
 @media(max-width:570px){.way-roles{grid-template-columns:1fr}.ways{padding:0 9px;font-size:13px}.ways>summary small{display:block}}
 
+/* D187 · 정비소 카드 합성 */
+.run .camp-services,.forge-result .center{flex-wrap:wrap;gap:8px}
+.run .forge-actions small{flex:1 1 100%;color:#ffe1a6;line-height:1.35;text-align:center}
+.forge-sheet .forge-materials{color:#ffdf9b;margin:.3em 0 .6em;font-weight:700}
+.forge-links small{display:block;line-height:1.45;color:#ace7cd;font-size:14px}
+.forge-result{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:16px;margin-bottom:14px}
+.forge-result>.card{width:100%;cursor:default}
+@media(max-height:440px),(max-width:580px){
+ .forge-sheet .card .thumbnail{height:64px;margin-bottom:4px}
+ .forge-sheet .forge-materials,.forge-sheet .sheet-scroll>.pair-note{margin:4px 0}
+ .forge-sheet .forge-result p{margin:6px 0}
+ .forge-sheet .forge-result .center button{padding:6px 8px;font-size:14px;min-height:42px}
+}
+@media(max-width:580px){
+ .forge-result{grid-template-columns:1fr;gap:8px}
+ .forge-result p{margin:.35em 0}
+ .run .forge-actions button{font-size:14px}
+}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}

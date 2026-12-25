@@ -1,3 +1,4 @@
+import {fusionUsed} from './forge.mjs'
 import {chartFor,economy,reachable} from './journey.mjs'
 import {ids as art} from './art.mjs'
 import {enemies} from './data.mjs'
@@ -65,7 +66,7 @@ export function roomDetails(r,n,can,status,{btn,enter}){
  const e=n.type==='battle'?enemy(n.encounter??n.id):null
  const details=e?'<small>'+e.type+'전</small><h2>'+e.name+'</h2>':
   n.type==='shop'?'<h2>길목 상점</h2><p>T1 · T2 · T3 카드가 각각 '+economy.prices.join(' · ')+'골드예요. 한 장 제거는 '+economy.remove+'골드입니다.</p>':
-  n.type==='camp'?'<h2>정비소</h2><p>카드 두 장을 제거하거나 한 장을 같은 티어의 카드로 교체합니다. 덱에는 최소 12장이 남아야 합니다.</p>':
+  n.type==='camp'?'<h2>정비소</h2><p>카드 두 장을 제거하거나 한 장을 같은 티어의 카드로 교체합니다. '+(r.stageMap===1&&!fusionUsed(r)?'같은 티어 두 장을 한 티어 높은 한 장으로 합성할 수도 있어요. ':'')+'덱에는 최소 12장이 남아야 합니다.</p>':
   '<h2>보급소</h2><p>이 길로 이동하면 '+economy.supply+'골드를 얻습니다.</p>'
  const action=e?(r.retry?'다시 도전':'전투 시작'):n.type==='shop'?'상점 입장':n.type==='camp'?'덱 정비':'보급 받기'
  const chart=chartFor(r),ahead=n.next.map(id=>{
