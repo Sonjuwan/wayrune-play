@@ -632,6 +632,21 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
 .memory-sheet .sheet-scroll>p{color:#cecabb;font:500 13px/1.42 system-ui}
 .memory-top .memory-back{font-size:13px;min-height:36px;padding:6px 8px}
 
+/* D180. Nested summaries are readable by touch or keyboard without selecting a reward. */
+.ways{margin:10px 0;border:1px solid #806742;border-radius:9px;padding:0 12px;background:#162225;color:#f2e2c2;text-align:left;line-height:1.55;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.ways summary{padding:9px 0;cursor:pointer;min-height:36px;box-sizing:border-box}
+.ways>summary{font-weight:700;color:#ffe1a1}
+.ways>summary small{color:#bfe2d8;font-size:.93em;font-weight:500}
+.ways p{color:#cbd5ce;margin:5px 0 10px}
+.way-topic{border-top:1px solid #395051}
+.way-topic>summary b{color:#ffd697}
+.way-roles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.way-role>strong{color:#a3dfd0}
+.way-role details{border-bottom:1px solid #405454}
+.way-lines{display:grid;gap:4px;background:#0e191d;border-radius:6px;margin:10px 0;padding:8px 12px;color:#d1ebdf}
+.ways .card-facts{grid-template-columns:minmax(42px,21%) minmax(0,1fr);padding:4px}
+@media(max-width:570px){.way-roles{grid-template-columns:1fr}.ways{padding:0 9px;font-size:13px}.ways>summary small{display:block}}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}
