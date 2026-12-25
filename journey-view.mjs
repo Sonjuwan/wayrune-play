@@ -1,3 +1,4 @@
+import {supplyAt,kindOf} from './supply.mjs'
 import {fusionUsed} from './forge.mjs'
 import {chartFor,economy,reachable} from './journey.mjs'
 import {ids as art} from './art.mjs'
@@ -62,11 +63,13 @@ export function journeyMap(r,{btn,inspect,overview,journal}){
     'data-node="'+n.id+'" style="--lane:'+lane+'%;--rank:'+rank+'%;--node-width:'+(84*gap-2)+'%" aria-label="'+name+' · '+status+'"'+(current?' aria-current="location"':''))
   }).join('')+'</div></section>'
 }
-export function roomDetails(r,n,can,status,{btn,enter}){
+export function roomDetails(r,n,can,status,{btn,enter,hintsOnly=false}){
+ const tale=n.type==='supply'&&supplyAt(r,chartFor(r),n.id)?.story
  const e=n.type==='battle'?enemy(n.encounter??n.id):null
  const details=e?'<small>'+e.type+'전</small><h2>'+e.name+'</h2>':
   n.type==='shop'?'<h2>길목 상점</h2><p>T1 · T2 · T3 카드가 각각 '+economy.prices.join(' · ')+'골드예요. 한 장 제거는 '+economy.remove+'골드입니다.</p>':
   n.type==='camp'?'<h2>정비소</h2><p>카드 두 장을 제거하거나 한 장을 같은 티어의 카드로 교체합니다. '+(r.stageMap===1&&!fusionUsed(r)?'같은 티어 두 장을 한 티어 높은 한 장으로 합성할 수도 있어요. ':'')+'덱에는 최소 12장이 남아야 합니다.</p>':
+  tale?'<small>보급소</small><h2>'+tale.title+'</h2><p>'+tale.opening+'</p>':
   '<h2>보급소</h2><p>이 길로 이동하면 '+economy.supply+'골드를 얻습니다.</p>'
  const action=e?(r.retry?'다시 도전':'전투 시작'):n.type==='shop'?'상점 입장':n.type==='camp'?'덱 정비':'보급 받기'
  const chart=chartFor(r),ahead=n.next.map(id=>{
@@ -96,6 +99,7 @@ export function roomDetails(r,n,can,status,{btn,enter}){
    (!isBoss?'<p class="route-distance">이곳부터 보스까지 <b>'+range+'전</b> · '+tip+'</p>':'')+
    (e&&can?'<p class="room-stakes">승리 시 +'+economy.victory[e.type]+'골드'+(risk?'<br><strong>'+risk+'</strong>':'')+'</p>':'')
  }
+ if(hintsOnly)return guide+landmark+exits
  return details+guide+(r.stageMap===1||!e?landmark+exits:'')+(can?btn(action,()=>enter(n),'gold enter-room'):'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
 }
 
@@ -167,7 +171,15 @@ export function trailRecord(r,name){
     lines.push('<span>'+Number(entry.turn)+'턴 · '+result+'</span>')
     if(entry.winner!==null&&!(entry.winner===1&&foe.type==='보스'))break
    }
-  }else if(room.type==='supply')lines.push('<span>+'+economy.supply+'골드</span>')
+  }else if(room.type==='supply'){
+   const tale=supplyAt(r,chartFor(r),id)?.story
+   const kind=kindOf(choices.find(x=>x.visit===index+1))
+   if(tale){
+    const [action,ending]=tale.choices[kind]
+    lines.push('<span>'+tale.title+' · '+action+'</span><span>'+ending+'</span>')
+   }
+   if(kind==='gold')lines.push('<span>+'+economy.supply+'골드</span>')
+  }
   for(const x of choices.filter(x=>x.visit===index+1)){
    const payment=x.spent?' · −'+x.spent+'골드':''
    if(!x.added.length&&!x.removed.length)lines.push('<span>보상 건너뜀</span>')

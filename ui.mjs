@@ -1,3 +1,5 @@
+import {supplyAt} from './supply.mjs'
+import {storySheet} from './supply-view.mjs'
 import {purchaseRefund} from './item-state.mjs'
 import {linkPanel} from './item-links.mjs'
 import {itemPage} from './item-view.mjs'
@@ -275,7 +277,14 @@ function map(){
   commit()
   if(n.type==='supply')notify('보급소에서 '+economy.supply+'골드를 받았어요.')
  }
- const inspect=(n,can,status)=>show(roomDetails(r,n,can,status,{btn,enter}),'route-sheet')
+ const inspect=(n,can,status,back)=>{
+  const returnLink=()=>back?btn('전체 지도로 돌아가기',back,'back-overview'):''
+  const event=can&&n.type==='supply'&&supplyAt(r,g.chartFor(r),n.id)
+  if(!event)return show(roomDetails(r,n,can,status,{btn,enter})+returnLink(),'route-sheet')
+  storySheet(r,event,{btn,route:()=>roomDetails(r,n,can,status,{hintsOnly:true})+returnLink(),
+   open:content=>{actions.length=modalStart;show(content(),'tale-sheet')},
+   commit:(choice,ending)=>{visitStop(r,n.id,choice);commit();notify(ending)}})
+ }
  function overview(filter='0',focusId){
   // Replace the sheet without keeping callbacks from previous room previews.
   actions.length=modalStart
@@ -299,8 +308,7 @@ function map(){
    const select=()=>{
     if(node.getAttribute('aria-disabled')==='true')return
     const arm=selectedArm()
-    show(roomDetails(r,room,open.includes(room.id),routeStatus(r,room,chart),{btn,enter})+
-     btn('전체 지도로 돌아가기',()=>overview(arm,room.id),'back-overview'),'route-sheet')
+    inspect(room,open.includes(room.id),routeStatus(r,room,chart),()=>overview(arm,room.id))
    }
    if(room.id===focusId&&node.getClientRects().length)node.focus()
    node.onclick=select

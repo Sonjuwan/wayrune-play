@@ -17,7 +17,7 @@ export const defs=snapshotBattleCatalog(catalog),card=id=>defs[byId.get(id).key]
 export const fresh=(hero,seed)=>({hero,seed,deck:[...rules.starters[hero]],step:1,lives:3,page:'map',attempt:0,log:[],protect:0,gold:economy.start,trail:[],mapFrom:1})
 // fresh also constructs historical three-region runs for saved-game regression tests.
 export function beginAdventure(hero,seed,previous){
- return {...fresh(hero,stageSeed(seed,previous)),stageMap:1,roadEdition:2,playMs:0}
+ return {...fresh(hero,stageSeed(seed,previous)),stageMap:1,roadEdition:2,supplyEdition:1,playMs:0}
 }
 export const enemy=r=>enemies.find(e=>e.id===r.id)
 export const save=r=>JSON.stringify(r,(k,v)=>k==='catalog'?undefined:v)

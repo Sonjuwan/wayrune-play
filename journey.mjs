@@ -1,3 +1,4 @@
+import {supplyAt,supplyDelta,validSupplyChange} from './supply.mjs'
 import {purchased,removedSlots} from './item-state.mjs'
 import {forgeResults} from './forge.mjs'
 import {byId,cards,random} from './offers.mjs'
@@ -108,10 +109,13 @@ export function restoreJourney(r){
  }
  return r
 }
-export function visitStop(r,id){
+// Legacy callers and automated players keep the gold route. The event
+// dialog passes an explicit choice only after the player confirms.
+export function visitStop(r,id,choice){
  if(r.items?.pending||r.items?.evolve)throw Error('유물·포션 선택을 먼저 완료하세요.')
  const chart=chartFor(r),node=chart.find(n=>n.id===id)
  if(!node||node.type==='battle'||!reachable(r,chart).includes(id))throw Error('이어진 길을 선택하세요.')
+ if(choice!==undefined&&(node.type!=='supply'||r.supplyEdition!==1))throw Error('이곳에는 보급소 사건이 없어요.')
  if(node.type==='shop'){
   const rand=random((r.seed^Math.imul((r.stageMap===1?node.rank+1:parseInt(id.split('-')[1])),0x85ebca6b))>>>0)
   const stock=economy.prices.map((_,i)=>{
@@ -120,7 +124,21 @@ export function visitStop(r,id){
   })
   r.shop={stock,sold:[],removed:false};r.page='shop'
  }else if(node.type==='camp')r.page='camp'
- else r.gold+=economy.supply
+ else if(r.supplyEdition===1){
+  const x=supplyDelta(r,supplyAt(r,chart,id),choice===undefined?{kind:'gold'}:choice)
+  r.trail.push(id)
+  if(!x)r.gold+=economy.supply
+  else{
+   recordChoice(r,x.added,x.removed)
+   if(x.removed.length){
+    removedSlots(r,[choice.index])
+    r.deck.splice(choice.index,1)
+   }
+   r.deck.push(...x.added)
+   r.protect+=x.added.length
+  }
+  return
+ }else r.gold+=economy.supply
  r.trail.push(id)
 }
 export function buyCard(r,id){
@@ -137,6 +155,7 @@ export function removeAtShop(r,index){
     !Number.isInteger(index)||index<0||index>=r.deck.length)throw Error('이 카드를 제거할 수 없어요.')
  recordChoice(r,[],[r.deck[index]],economy.remove)
  removedSlots(r,[index])
+ if(r.supplyEdition===1&&index>=r.deck.length-r.protect)r.protect--
  r.gold-=economy.remove;r.deck.splice(index,1);r.shop.removed=true
 }
 export function leaveShop(r){
@@ -153,7 +172,22 @@ export function validJourney(r){
  const atlas=staged?chartFor(r):[1,2,3].flatMap(i=>chartIn(r,i))
  const rooms=new Map(atlas.map(n=>[n.id,n]))
  if(new Set(r.trail).size!==r.trail.length||r.trail.some(id=>!rooms.has(id)))return false
+ if(r.supplyEdition!==undefined&&(!staged||r.supplyEdition!==1))return false
  if(!validChanges(r,rooms))return false
+ // A card added between fights extends the protected suffix. Only
+ // transactions from this run can justify more than a reward pack.
+ if(r.protect>3){
+  let extra=0
+  for(let i=r.trail.length-1;i>=0;i--){
+   const room=rooms.get(r.trail[i])
+   // Walking into camp does not release the cards. Finishing the service does.
+   if(room.type==='battle'||(room.type==='camp'&&(i!==r.trail.length-1||r.page!=='camp')))break
+   const gained=r.deckChanges?.some(x=>x.visit===i+1&&x.added.length)
+   if(room.type==='shop'&&gained)break
+   if(room.type==='supply'&&gained)extra++
+  }
+  if(r.supplyEdition!==1||r.protect>3+extra||r.protect>=r.deck.length)return false
+ }
  for(let i=1;i<r.trail.length;i++){
   const previous=rooms.get(r.trail[i-1]),next=r.trail[i]
   const regionExit=!staged&&previous.type==='battle'&&Number(previous.id)%4===0&&number(Number(previous.id)+1)===next
@@ -202,6 +236,9 @@ function validChanges(r,rooms){
     if(forged||(r.page==='camp'&&x.visit===r.trail.length)||!forgeResults(r.hero,r.seed,x.visit,x.removed).some(c=>c.id===x.added[0]))return false
     forged=true
    }else if(!(a===1&&b===1||!a&&b===2))return false
+  }
+  else if(room.type==='supply'){
+   if(!validSupplyChange(r,supplyAt(r,chartFor(r),room.id),x))return false
   }
   else if(room.type!=='battle'||!(a===3||!a&&!b))return false
  }

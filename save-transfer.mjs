@@ -22,7 +22,7 @@ export function readTransfer(text){
  const r=parsed.run,validCards=list=>Array.isArray(list)&&list.every(id=>byId.has(id))
  if(typeof r.hero!=='string'||!Object.hasOwn(names,r.hero)||!Number.isInteger(r.step)||r.step<1||r.step>12||
     !Number.isInteger(r.lives)||r.lives<0||r.lives>3||!Number.isInteger(r.seed)||
-    !Number.isInteger(r.attempt)||r.attempt<0||!Number.isInteger(r.protect)||r.protect<0||r.protect>3||!validCards(r.deck)||r.deck.length<12||r.deck.length>36||
+    !Number.isInteger(r.attempt)||r.attempt<0||!Number.isInteger(r.protect)||r.protect<0||(r.protect>3&&r.supplyEdition!==1)||!validCards(r.deck)||r.deck.length<12||r.deck.length>36||
     !['map','battle','loot','shop','camp','lost','won'].includes(r.page)||!Array.isArray(r.log)||
     r.log.some(x=>!x||!enemies.some(e=>e.id===x.id)||!Number.isInteger(x.turn)||![0,1,null].includes(x.winner)))invalid()
  if(r.tag!=null&&typeof r.tag!=='string'||r.retry&&!enemies.some(x=>x.id===r.id))invalid()

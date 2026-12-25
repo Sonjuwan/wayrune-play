@@ -7,7 +7,8 @@ import {deckPairs,compareDeck} from './deck-links.mjs'
 import {pairRows} from './stop-view.mjs'
 
 const enemy=id=>enemies.find(e=>e.id===id)
-const title=(node,x)=>node.type==='shop'?(x.added.length?'상점 구입':'상점 제거'):
+const title=(node,x)=>node.type==='supply'?(x.added.length?(x.removed.length?'보급소 교환':'보급소 획득'):'보급소 제거'):
+ node.type==='shop'?(x.added.length?'상점 구입':'상점 제거'):
  node.type==='camp'?(x.added.length?(x.removed.length===2?'정비소 합성':'정비소 교체'):'정비소 제거'):enemy(node.encounter).name+(x.added.length?' 보상':' · 건너뜀')
 const same=(a,b)=>[...a].sort().join('|')===[...b].sort().join('|')
 export function historyOf(r){
@@ -19,7 +20,7 @@ export function historyOf(r){
  for(const [i,id] of r.trail.entries()){
   const node=atlas.get(id)
   if(!node)return null
-  if(node.type==='supply')balance+=economy.supply
+  if(node.type==='supply'&&!visits.has(i+1))balance+=economy.supply
   const terminal=i===r.trail.length-1&&(r.page==='lost'||r.page==='won'||r.retry)
   if(!terminal&&(node.type==='camp'||node.type==='battle')&&!visits.has(i+1))return null
  }
