@@ -102,7 +102,7 @@ dialog a{color:#ffcf85}
 }
 body:has(.lobby) .land,body:has(.lobby):before{display:none}
 .lobby{
- --scene:url("dusk.webp?wr=0.49.0");isolation:isolate;position:relative;
+ --scene:url("dusk.webp?wr=0.50.0");isolation:isolate;position:relative;
  width:100%;min-height:100vh;min-height:100dvh;margin:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
  display:grid;align-items:center;color:#fff1cf;background:#071c22
 }
@@ -155,7 +155,7 @@ body:has(.lobby) .land,body:has(.lobby):before{display:none}
 .utilities svg{height:1.35em;width:1.35em;color:#ffce7b}
 .utilities button:is(:hover,:focus-visible){color:#ffdd95;background:#03101490;box-shadow:inset 0 0 0 1px #f4c87080}
 .edition{position:absolute;bottom:var(--safe-b);right:var(--safe-r);padding:2px 6px;color:#f9e5c1;font:600 .82rem system-ui;text-shadow:0 1px 4px #000}
-.lobby .screen-toggle,.sheet .dismiss,.home-btn{
+.screen-toggle,.sheet .dismiss,.home-btn{
  display:flex;align-items:center;justify-content:center;gap:6px;
  min-height:44px;min-width:44px;padding:8px;background:#091d24d9;border:1px solid #dfbe7d96;color:#ffe7b8;font-size:.9rem
 }
@@ -272,7 +272,7 @@ body:has(.lobby) .land,body:has(.lobby):before{display:none}
 }
 .warning{position:relative;z-index:2;text-align:center;color:#ffd89d;background:#391f14;padding:5px;grid-column:1/-1}
 .warning button{margin-inline-start:10px;padding:5px 10px}
-.lobby:has(.warning) .screen-toggle{display:none}
+
 /* Dialog close stays within reach while reading a deck or patch notes. */
 body:has(.sheet[open]){overflow:hidden}
 .sheet{
@@ -368,6 +368,13 @@ body:has(.sheet[open]){overflow:hidden}
 .install-sheet .game-link{display:inline-block;padding:8px 0;font-weight:bold}
 .install-sheet .install-now{width:100%}
 .install-sheet .copy-address,.install-sheet input{margin-top:8px;min-height:44px;width:100%}
+
+.run-head:has(.screen-toggle){padding-right:46px!important}
+.run-head .screen-toggle,.lobby .screen-toggle{position:fixed;z-index:18;top:var(--safe-t);right:var(--safe-r);width:40px;height:40px;padding:0}
+@media(orientation:landscape){
+ .screen-toggle.installed-landscape{display:none}
+ .run-head:has(.installed-landscape){padding-right:0!important}
+}
 
 .it-page{box-sizing:border-box;width:min(1060px,95vw);margin:clamp(16px,5vh,62px) auto 60px;text-align:center;color:#fff0d1;word-break:keep-all}
 .it-page h1{font:700 clamp(23px,4vw,40px)/1.25 serif;margin:6px}

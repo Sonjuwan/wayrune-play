@@ -21,7 +21,7 @@ import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
 import {effectHtml,costOrder,tierMark,cardNameplate,deckStats,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
-import {protectGameTouches,toggleLandscape} from './battle-screen.mjs'
+import {protectGameTouches,toggleLandscape,quickLandscape,landscapeControl} from './battle-screen.mjs'
 protectGameTouches(document)
 function credits(){
  show('<h2>전투 음악</h2>'+chapterSoundtrack.map((t,i)=>'<p><b>'+g.enemies[i].name+' · '+t.title+'</b><br>'+t.artist+' · <a href="'+t.source+'" target="_blank" rel="noopener">출처</a><br>'+(t.credit||'')+' '+(t.licenseUrl?'<a href="'+t.licenseUrl+'" target="_blank" rel="noopener">'+t.license+'</a>':t.license)+'</p>').join(''))
@@ -146,7 +146,7 @@ function go(next,saveBeforeLeaving=false){
 }
 function header(){
  return '<header class="run-head">'+btn(icon('home')+'메인 메뉴',()=>go('home'),'home-btn')+'<div class="tools"><b class="purse">'+r.gold+'골드</b><span class="life">'+'♥'.repeat(r.lives)+'</span>'+
- btn(g.names[r.hero]+' · '+r.deck.length+'장',()=>show(deck(),'deck-sheet'))+btn('설정',settings)+btn('도움말',help)+'</div></header>'
+ btn(g.names[r.hero]+' · '+r.deck.length+'장',()=>show(deck(),'deck-sheet'))+btn('설정',settings)+btn('도움말',help)+'</div>'+screenToggle()+'</header>'
 }
 function heroDetails(h,name,ability,tip){
  const start=()=>{
@@ -161,20 +161,21 @@ function heroDetails(h,name,ability,tip){
  show('<div class="hero-preview">'+sigil(h)+'<div><h2>'+name+'</h2><b>'+ability.name+' · '+ability.cost+'마나</b><p>'+tip+'</p></div>'+
  btn('이 직업으로 출발',start,'gold')+'</div>'+firstPlay(h,cardLabel)+deck(rules.starters[h],'시작 덱',h,'start'),'loadout')
 }
-function screenToggle(){
- if(installedFullscreen()||!document.fullscreenEnabled&&!document.fullscreenElement)return ''
- const isFull=!!document.fullscreenElement
- return btn(icon(isFull?'shrink':'full')+'<span>'+(isFull?'전체 화면 종료':'전체 화면')+'</span>',async()=>{
-  notify(await toggleLandscape())
- },'screen-toggle')
+function screenIcon(){
+ const {exit,label}=landscapeControl()
+ return icon(exit?'shrink':'full')+'<span>'+label+'</span>'
 }
+function screenToggle(){
+ return btn(screenIcon(),async()=>notify(await quickLandscape()),'screen-toggle'+(installedFullscreen()?' installed-landscape':''))
+}
+function syncScreenIcon(){
+ const b=app.querySelector('.screen-toggle')
+ if(b)b.innerHTML=screenIcon()
+}
+window.matchMedia('(orientation: portrait)').addEventListener('change',syncScreenIcon)
 document.addEventListener('fullscreenchange',()=>{
  if(!document.fullscreenElement&&!installedFullscreen()){try{window.screen.orientation.unlock()}catch{}}
- const b=app.querySelector('.screen-toggle')
- if(b){
-  const full=!!document.fullscreenElement
-  b.innerHTML=icon(full?'shrink':'full')+'<span>'+(full?'전체 화면 종료':'전체 화면')+'</span>'
- }
+ syncScreenIcon()
 })
 const installer=installation(window,refreshInstall)
 function openUpdates(){

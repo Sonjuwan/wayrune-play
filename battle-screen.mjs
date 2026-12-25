@@ -12,6 +12,8 @@ export function keepBattleResult(event){
 
 // The arena and the preview share ownership of a single physical press.
 let inspection=null, claimedPointer=null
+const minionTaps=new WeakSet()
+export const wasMinionTap=event=>minionTaps.has(event)
 const handButton='.battle-hand .hand-card-slot>button.battle-card'
 function liftHandCard(card){
  const win=card.ownerDocument.defaultView,home=card.getBoundingClientRect()
@@ -107,7 +109,11 @@ export function protectGameTouches(doc){
  },{capture:true,passive:true})
  for(const type of ['pointerup','pointercancel','lostpointercapture'])
   win.addEventListener(type,e=>{
-   if(inspection?.id===e.pointerId)stopInspection()
+   if(inspection?.id===e.pointerId){
+    if(type==='pointerup'&&!inspectionClaimed(e.pointerId)&&inspection.source.matches('.battle-minion')
+     &&Math.hypot(e.clientX-inspection.x,e.clientY-inspection.y)<8)minionTaps.add(e)
+    stopInspection()
+   }
    if(handPan?.id===e.pointerId)handPan=null
   },true)
  win.addEventListener('keydown',()=>{root.dataset.wrInput='keyboard';stopInspection()},true)
@@ -141,6 +147,21 @@ export function protectGameTouches(doc){
   if(tap&&!e.touches.length&&!moved(e.changedTouches[0])&&e.cancelable)e.preventDefault()
   tap=null
  },{capture:true,passive:false})
+}
+
+// A browser can rotate back to portrait without leaving fullscreen.
+// Retrying landscape there must not accidentally exit the game surface.
+export function landscapeControl(win=window){
+ const portrait=win.matchMedia('(orientation: portrait)').matches
+ const exit=!!win.document.fullscreenElement&&!portrait
+ return {exit,label:exit?'전체 화면 종료':'가로 전체화면'}
+}
+export async function quickLandscape(win=window){
+ if(installedFullscreen(win)||win.document.fullscreenElement&&!landscapeControl(win).exit){
+  try{await win.screen.orientation.lock('landscape');return '가로 전체화면으로 전환했어요.'}
+  catch{return '자동 회전이 제한돼요. 기기를 가로로 돌려 주세요.'}
+ }
+ return toggleLandscape(win)
 }
 
 // Keep the orientation lock across game screens. Native fullscreen exit releases it.
