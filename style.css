@@ -102,7 +102,7 @@ dialog a{color:#ffcf85}
 }
 body:has(.lobby) .land,body:has(.lobby):before{display:none}
 .lobby{
- --scene:url("dusk.webp?wr=0.45.0");isolation:isolate;position:relative;
+ --scene:url("dusk.webp?wr=0.46.0");isolation:isolate;position:relative;
  width:100%;min-height:100vh;min-height:100dvh;margin:0;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
  display:grid;align-items:center;color:#fff1cf;background:#071c22
 }
@@ -384,3 +384,13 @@ dialog.it-replace{width:min(1040px,96vw);max-width:96vw}
 @media(max-width:690px){.it-page{margin:10px auto 30px}.it-page>p{font-size:13px;margin:6px}.it-grid{flex-direction:column;margin:10px auto;gap:8px}.it-card{max-width:none;gap:4px;font-size:14px;padding:10px 12px}.it-card p,.it-card small{font-size:12px}.it-title svg{width:38px}.it-title h3{font-size:17px}.it-card em{padding:5px}.it-empty{min-height:35px}}
 @media(orientation:landscape) and (max-height:540px){.it-grid{flex-direction:row;gap:6px}.it-card{padding:8px;font-size:13px}.it-title svg{width:30px}.it-title h3{font-size:16px}.it-page{margin:8px auto 24px}.it-page h1{font-size:22px}.it-page>p,.it-card p{font-size:13px}}
 .item-access{margin:8px auto;text-align:center}.it-bag{font-size:14px;color:#ffdf98;padding:8px 14px}
+.it-hint{display:grid;gap:4px;color:#c8dbe2;font:500 13px/1.4 system-ui;border-top:1px solid #acdccc40;padding-top:8px}
+.it-hint .it-paired,.it-guide b{color:#8cf0cf}
+.it-guide{font:500 14px/1.52 system-ui;background:#0d2430;border:1px solid #416373;border-radius:11px;color:#d0e6ed;margin:8px 0;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+.it-guide>summary{padding:11px 13px;color:#ffe097;cursor:pointer;font-weight:700}
+.it-guide>summary small{display:inline;margin-left:8px;color:#92ddcd}
+.it-guide p{font-size:14px;margin:6px 12px 10px;color:#d0e6ed}
+.it-guide article{border-top:1px solid #4b6576;padding:7px 4px}
+.it-guide h3{display:flex;align-items:center;gap:10px;margin:0 10px;color:#ffda95;font-size:16px}
+.it-guide svg{width:38px}
+@media(max-width:690px),(max-height:540px){.it-hint{font-size:12px;gap:2px;padding-top:4px}}
