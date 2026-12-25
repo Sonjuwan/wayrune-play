@@ -59,11 +59,13 @@ export function compareRewards(run,index,removed,button){
   '<span>덱 연계 '+report.connected+'종</span><small>새 종류 '+report.fresh+'종</small>'
  const tabs=replacing?'<div class="fit-current">'+summary(current,index)+'</div>':
   '<div class="fit-tabs">'+reports.map((report,i)=>button(summary(report,i),i)).join('')+'</div>'
+ const strength={strong:'높음',medium:'중간',none:'낮음'}[run.rewardDetail?.slots?.[index]?.kind]
+ const total=run.offer[index].reduce((n,id)=>n+byId.get(id).tier,0)
+ const rank=(strength?'연계도 '+strength+' · ':'')+'티어 합 '+total
  const cost=current.over?'교체할 카드 '+current.over+'장을 고르면 평균 마나가 정해져요.':
   '평균 마나 '+deckStats(run.deck).average+' → '+current.average
  const loss=current.lost.length?'<div class="fit-loss">내 덱에서 마지막 한 장이 빠져요 · '+current.lost.map(label).join(' · ')+'</div>':''
- return header+tabs+'<div class="fit-cost">'+cost+'</div>'+loss+rewardDirections(run,index,removed,current.over)+rewardLinks(run,index,removed??[])+
+ return header+tabs+'<div class="fit-cost">'+rank+'　·　'+cost+'</div>'+loss+rewardDirections(run,index,removed,current.over)+rewardLinks(run,index,removed??[])+
   '<section class="fit-list" aria-label="선택한 묶음의 연계">'+current.items.map(detail).join('')+'</section>'+
-  '<footer>‘준비’는 조건을 만드는 카드, ‘활용’은 그 조건을 쓰는 카드예요. 덱 연계는 보상과 연결된 기존 카드의 종류 수예요. '+
-  '같은 카드는 한 종류로 세며, 카드 이름을 누르면 효과를 볼 수 있어요. 표시한 조합은 설계표 기준이며 실제 발동은 카드 조건에 따라 달라요.</footer>'
+  '<footer>덱 연계는 연결된 기존 카드의 종류 수예요. 카드 이름을 눌러 효과를 확인하세요.</footer>'
 }

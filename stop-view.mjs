@@ -16,29 +16,29 @@ export function pairRows(pairs){
    [a,b].map(id=>'<b>'+name(id)+'</b>'+cardFacts(id)).join('')+'</details>'
  }).join('')
 }
-function changes(diff){
+function changes(diff,fold=false){
  const section=(list,cls,title)=>list.length?'<section class="pair-section '+cls+'"><b>'+title+' '+list.length+'쌍</b>'+pairRows(list)+'</section>':''
- return section(diff.lost,'pair-minus','사라지는 연계')+section(diff.gained,'pair-plus','새로 생기는 연계')||
-  '<p class="pair-neutral">등록된 연계는 그대로예요.</p>'
+ const rows=section(diff.lost,'pair-minus','사라지는 연계')+section(diff.gained,'pair-plus','새로 생기는 연계')
+ if(fold)return rows?'<details class="pair-more"><summary>연계 변화</summary>'+rows+'</details>':''
+ return rows||'<p class="pair-neutral">연계 변화 없음</p>'
 }
-export function removePreview(deck,slots,additional=false){
+export function removePreview(deck,slots,additional=false,fold=false){
  const diff=changePreview(deck,slots)
  return '<div class="change-summary">'+(additional?'한 장만 뺀 상태 · ':'')+deck.length+' → '+diff.next.length+'장 · 평균 '+
   deckStats(deck).average+' → '+deckStats(diff.next).average+'마나</div>'+
   diff.changed.map(c=>'<div class="copy-change">'+name(c.id)+' <b>'+c.from+'장 → '+c.to+'장</b></div>').join('')+
-  changes(diff)+'<p class="pair-note">화살표는 조건을 준비하는 카드에서 활용하는 카드로 이어집니다. 같은 카드가 남으면 연계가 유지돼요.</p>'
+  changes(diff,fold)
 }
 export function swapPreview(deck,slot,ids,choose){
  const old=deck[slot],ordered=costOrder(ids)
  const preview=changePreview(deck,[slot])
  return '<h2>'+name(old)+' 교체</h2><div class="change-summary">기존 '+preview.changed[0].from+'장 → '+preview.changed[0].to+
-  '장 · 현재 평균 '+deckStats(deck).average+'마나</div>'+changes(preview)+
-  '<p class="pair-note">아래에서 새 연계를 펼쳐 볼 수 있어요. 카드를 누르면 바로 교체합니다.</p><div class="grid stop-options">'+
+  '장 · 현재 평균 '+deckStats(deck).average+'마나</div>'+
+  '<p class="pair-note">카드를 누르면 바로 교체합니다.</p><div class="grid stop-options">'+
   ordered.map(({id})=>{
-   const {next,gained,changed}=changePreview(deck,[slot],[id])
-   return '<article>'+(gained.length?'<details class="swap-pairs"><summary>새 연계 '+gained.length+'쌍</summary>'+pairRows(gained)+'</details>':
-    '<span class="pair-neutral">새 연계 0쌍</span>')+
-    choose(id,'<small>교체 후 평균 '+deckStats(next).average+'마나 · 보유 '+changed[1].to+'장</small>')+'</article>'
+   const diff=changePreview(deck,[slot],[id])
+   return '<article>'+choose(id,'<small>교체 후 평균 '+deckStats(diff.next).average+'마나 · 보유 '+diff.changed[1].to+'장</small>')+
+    changes(diff,true)+'</article>'
   }).join('')+'</div>'
 }
 export function stockPreview(r){
@@ -57,6 +57,6 @@ export function stockPreview(r){
 export function forgePreview(deck,slots,result){
  const diff=changePreview(deck,slots,[result])
  return {summary:'<div class="change-summary">'+deck.length+' → '+diff.next.length+'장 · 평균 '+
-  deckStats(deck).average+' → '+deckStats(diff.next).average+'마나<br>연계 −'+diff.lost.length+'쌍 · +'+diff.gained.length+'쌍</div>',
-  links:changes(diff)}
+  deckStats(deck).average+' → '+deckStats(diff.next).average+'마나</div>',
+  links:changes(diff,true)}
 }

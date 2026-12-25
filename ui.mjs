@@ -7,9 +7,8 @@ import {book} from './item-book.mjs'
 import {forgePartners,forgeOptions,fusionUsed} from './forge.mjs'
 import {wayPanel} from './ways.mjs'
 import {historyOf,highlight,memoryPanel,nextRoad,firstPlay} from './memory.mjs'
-import {changePreview} from './deck-links.mjs'
 import {forgePreview,removePreview,stockPreview,swapPreview} from './stop-view.mjs'
-import {compareRewards,fit} from './reward-fit.mjs'
+import {compareRewards} from './reward-fit.mjs'
 import {outpostEnding} from './encounter-view.mjs'
 import {economy,visitStop,buyCard,marketQuotes,buyGoods,removeAtShop,leaveShop,validJourney} from './journey.mjs'
 import {journeyMap,roomDetails,stageOverview,routeStatus,journeyRecord,trailRecord} from './journey-view.mjs'
@@ -107,6 +106,10 @@ function show(html,kind=''){
  previews.hide();clearReader()
  modal.className='sheet '+kind
  modal.innerHTML='<div class="sheet-scroll">'+html+'</div>'+btn(icon('close')+'<span>닫기</span>',()=>modal.close(),'dismiss')
+ // Keep irreversible actions outside the scrolling detail pane.
+ const footer=modal.querySelector('.choice-actions')
+ if(footer)modal.insertBefore(footer,modal.querySelector('.dismiss'))
+ modal.querySelector('.sheet-scroll').scrollTop=0
  modal.setAttribute('aria-label',modal.querySelector('h2')?.textContent||'게임 정보')
  if(!modal.open)modal.showModal()
  modal.querySelector('.dismiss').focus({preventScroll:true})
@@ -127,7 +130,7 @@ function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+
 function deck(ids=r.deck,label='모험 덱',hero=r?.stageMap===1?r.hero:null,mode='deck'){
  return '<h2>'+label+' · '+ids.length+'장</h2>'+(hero?wayPanel(hero,ids,undefined,mode):'')+(mode==='deck'&&r?.items?linkPanel(r):'')+deckList(ids)
 }
-function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+'</p><p>v0.45부터 새로 시작한 모험에서는 출발과 2·5·8전 뒤에 유물, 1·4·7·10전 뒤에 포션을 골라요. 보스와 무승부는 제외해요. 포션과 유물은 세 칸씩이고, 같은 포션도 한 병에 한 칸을 씁니다. 내 턴에 포션을 한 병 쓸 수 있어요. 사용 자체는 마나를 쓰지 않으며 카드나 주문으로 세지 않아요. 쓴 병은 패배해도 돌아오지 않아요. 유물 장착 후 정예 승리를 포함해 3연승하면 보스전 전에 한 개를 진화시킬 수 있어요. 스테이지당 한 번만 가능합니다.</p><p>지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 보스까지의 전투 수에는 선택한 지점의 전투와 보스전이 포함되고 재도전은 제외됩니다. 여정 기록에서 방문한 장소와 카드 선택을 다시 볼 수 있어요. 덱 발자취에서 각 선택 직후의 덱을 확인하세요. 새 모험을 시작하면 직전 모험의 기록은 바뀝니다. ' + (r&&r.stageMap!==1?'':'정비소에서 스테이지당 한 번, T0~T3 중 같은 티어 두 장을 합쳐 한 티어 높은 카드 한 장을 만들 수 있어요. ') + '정비소에서는 제거할 카드를 고른 뒤 상세를 눌러 사라지는 연계를 볼 수 있어요. 상점에서는 내 덱과 비교로 구입 후 골드와 연계를 확인하세요. 상점에서 골드로 카드를 구입하거나 제거할 수 있습니다.'+(r?.marketEdition===1?' 유물은 하나에 55골드, 포션은 한 병에 15골드예요. 물품을 누르면 효과와 구입 후 잔액을 볼 수 있어요.':'')+' 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 라이프가 남아 있으면 재도전합니다. 무승부는 라이프를 잃지 않고 같은 전투를 다시 합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 게임 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 지금 행동할 수 있다는 뜻입니다. 손패에서 카드가 나올 때 그 자리가 붉게 빛납니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>각 묶음의 3장 펼쳐보기에서 카드 세 장을 함께 비교하고 닫기로 돌아올 수 있어요. ‘내 덱과 비교’로 묶음별 새 종류와 내 덱의 연계 카드를 확인하세요. 연계도는 묶음 안의 관계이고 덱 연계는 기존 카드 중 연결된 종류 수입니다. 교체 중에는 덱 연계를 눌러 남기는 카드와 비교하세요. 보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 묶음마다 연계도 높음·중간·낮음 중 하나가 정해져요. 티어 합은 각각 3·4·5이고 같은 연계도가 여러 번 나올 수 있어요. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
+function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+'</p><p>v0.45부터 새로 시작한 모험에서는 출발과 2·5·8전 뒤에 유물, 1·4·7·10전 뒤에 포션을 골라요. 보스와 무승부는 제외해요. 포션과 유물은 세 칸씩이고, 같은 포션도 한 병에 한 칸을 씁니다. 내 턴에 포션을 한 병 쓸 수 있어요. 사용 자체는 마나를 쓰지 않으며 카드나 주문으로 세지 않아요. 쓴 병은 패배해도 돌아오지 않아요. 유물 장착 후 정예 승리를 포함해 3연승하면 보스전 전에 한 개를 진화시킬 수 있어요. 스테이지당 한 번만 가능합니다.</p><p>지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 보스까지의 전투 수에는 선택한 지점의 전투와 보스전이 포함되고 재도전은 제외됩니다. 여정 기록에서 방문한 장소와 카드 선택을 다시 볼 수 있어요. 덱 발자취에서 각 선택 직후의 덱을 확인하세요. 새 모험을 시작하면 직전 모험의 기록은 바뀝니다. ' + (r&&r.stageMap!==1?'':'정비소에서 스테이지당 한 번, T0~T3 중 같은 티어 두 장을 합쳐 한 티어 높은 카드 한 장을 만들 수 있어요. ') + '정비소에서는 제거할 카드를 고른 뒤 상세를 눌러 사라지는 연계를 볼 수 있어요. 상점에서는 내 덱과 비교로 구입 후 골드와 연계를 확인하세요. 상점에서 골드로 카드를 구입하거나 제거할 수 있습니다.'+(r?.marketEdition===1?' 유물은 하나에 55골드, 포션은 한 병에 15골드예요. 물품을 누르면 효과와 구입 후 잔액을 볼 수 있어요.':'')+' 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 라이프가 남아 있으면 재도전합니다. 무승부는 라이프를 잃지 않고 같은 전투를 다시 합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 게임 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 지금 행동할 수 있다는 뜻입니다. 손패에서 카드가 나올 때 그 자리가 붉게 빛납니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>각 묶음의 3장 펼쳐보기에서 카드 세 장을 함께 비교하고 닫기로 돌아올 수 있어요. ‘내 덱과 비교’로 묶음별 새 종류와 내 덱의 연계 카드를 확인하세요. 비교 화면의 연계도는 묶음 안의 관계이고 덱 연계는 기존 카드 중 연결된 종류 수입니다. 교체 중에는 덱 연계를 눌러 남기는 카드와 비교하세요. 보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 묶음마다 연계도 높음·중간·낮음 중 하나가 정해져요. 티어 합은 각각 3·4·5이고 같은 연계도가 여러 번 나올 수 있어요. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next,saveBeforeLeaving=false){
  if(saveBeforeLeaving){
   store()
@@ -256,9 +259,9 @@ function deckMilestone(inLog){
  if(frames.length===1)return ''
  const point=highlight(frames),event=frames[point],last=frames.at(-1)
  const index=inLog?frames.length-1:point
- const text=event.gained.length?event.title+'에서 연계 '+event.gained.length+'쌍이 생겼어요.':'덱을 바꾼 순간을 돌아보세요.'
+ const text=event.title
  return '<div class="milestone"><div><b>시작 '+frames[0].deck.length+'장 → '+(inLog?'현재 ':'최종 ')+last.deck.length+'장</b>'+
-  '<small>'+(inLog?'기록한 선택 '+(frames.length-1)+'회 · 현재 연계 '+last.total+'쌍':text)+'</small></div>'+
+  '<small>'+(inLog?'기록한 선택 '+(frames.length-1)+'회':text)+'</small></div>'+
   btn('덱 발자취',()=>browseDeck(frames,index,inLog),'check-fit','aria-haspopup="dialog"')+'</div>'
 }
 function journal(){
@@ -345,12 +348,12 @@ function shop(){
  const review=(id,i)=>{
   actions.length=modalStart
   show('<h2>'+cardLabel(id)+' 한 장 제거</h2><div class="change-summary">'+r.gold+' → '+(r.gold-economy.remove)+'골드</div>'+
-   removePreview(r.deck,[i])+'<div class="center removal-actions">'+btn('취소',service)+
+   removePreview(r.deck,[i],false,true)+'<div class="center removal-actions choice-actions">'+btn('취소',service)+
    btn(economy.remove+'골드로 제거',()=>{removeAtShop(r,i);commit()},'gold')+'</div>','stop-sheet')
  }
  const service=()=>{
   actions.length=modalStart
-  show('<h2>제거할 카드 선택</h2><p>카드 한 장을 덱에서 빼면 '+economy.remove+'골드를 지불해요.</p><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
+  show('<h2>카드 1장 제거 · '+economy.remove+'골드</h2><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
    btn(tile(id),()=>review(id,i),'card')).join('')+'</div>','shop-removal')
  }
  return '<div class="stage-head"><div><small>모험 상점</small><h1>길목 상점</h1></div>'+'<div class="loot-tools">'+btn('내 덱과 비교',()=>show(stockPreview(r),'stop-sheet'),'check-fit','aria-haspopup="dialog"')+
@@ -359,7 +362,7 @@ function shop(){
    const price=economy.prices[i],gone=sold.includes(id),full=r.deck.length>=36
    const reason=gone?'판매 완료':full?'덱 가득 참':r.gold<price?(price-r.gold)+'골드 부족':'구입'
    return '<article class="shop-item">'+btn(rewardCard(id,r.deck),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')+
-    (!gone&&!full&&r.gold>=price?'<small class="stock-hint">덱 연계 '+fit(r.deck,[id]).connected+'종 · 구입 후 '+(r.gold-price+purchaseRefund(r,price))+'골드</small>':'')+
+    (!gone&&!full&&r.gold>=price?'<small class="stock-hint">구입 후 '+(r.gold-price+purchaseRefund(r,price))+'골드</small>':'')+
     btn(reason+(gone?'':' · '+price+'골드'),!gone&&!full&&r.gold>=price?()=>{const refund=purchaseRefund(r,price);buyCard(r,id);commit();notify(displayCardName(g.card(id))+' 한 장을 덱에 넣었어요.'+(refund?' 표찰로 '+refund+'골드를 돌려받았어요.':''))}:null,'gold buy-card')+'</article>'
   }).join('')+'</section><section class="shop-service"><div><h2>카드 제거</h2><small>이 상점에서 한 번 · 덱 최소 12장</small></div>'+
    btn(removed?'이용 완료':r.deck.length<=12?'덱 최소 12장':r.gold<economy.remove?'골드 부족':economy.remove+'골드 · 카드 선택',
@@ -382,9 +385,7 @@ function loot(){
     if(r.deck.length>33){group=k;selected=[];render();window.scrollTo(0,0)}
     else{g.take(r,k);commit()}
    }
-   const total=ids.reduce((sum,id)=>sum+g.byId.get(id).tier,0)
-   const strength={strong:'높음',medium:'중간',none:'낮음'}[r.rewardDetail?.slots?.[k]?.kind]
-   return '<article class="reward-pack"><h2><span>'+rewardPackName(r,k)+'</span><small> · '+(strength?'연계도 '+strength+' · ':'')+'합 '+total+'</small></h2><div class="offer-cards">'+
+   return '<article class="reward-pack"><h2><span>'+rewardPackName(r,k)+'</span></h2><div class="offer-cards">'+
     costOrder(ids).map(({id})=>btn(rewardCard(id,r.deck),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')).join('')+'</div>'+
     '<div class="pack-actions">'+btn('3장 펼쳐보기',()=>readRewardPack(k),'inspect-pack','aria-haspopup="dialog"')+
     btn('이 묶음 받기',claim,'gold claim-pack')+'</div></article>'
@@ -402,22 +403,16 @@ function toggle(i){
  }
 }
 function fitUpdate(incoming){
- if(!incoming.length){
-  if(!selected.length)return ''
-  const {lost}=changePreview(r.deck,selected)
-  return btn((lost.length?'사라지는 연계 '+lost.length+'쌍':'연계 유지')+' · 상세 ›',
-   ()=>show('<h2>제거 미리보기</h2>'+removePreview(r.deck,selected,selected.length===1),'stop-sheet'),'check-fit','aria-haspopup="dialog"')
- }
- const {connected,lost}=fit(r.deck,incoming,selected)
- const message=lost.length?' · 빠지는 짝 '+lost.length+'종':''
- return btn('덱 연계 '+connected+'종'+message+' ›',()=>openFit(group),'check-fit','aria-haspopup="dialog"')
+ if(incoming.length)return btn('내 덱과 비교',()=>openFit(group),'check-fit','aria-haspopup="dialog"')
+ if(!selected.length)return ''
+ return btn('제거 미리보기',()=>show('<h2>제거 미리보기</h2>'+removePreview(r.deck,selected,selected.length===1),'stop-sheet'),'check-fit','aria-haspopup="dialog"')
 }
 function selectionNote(incoming=[]){
  const next=r.deck.filter((_,i)=>!selected.includes(i)).concat(incoming)
  const ready=next.length<=36&&(incoming.length||selected.length===2)
  const names=selected.length?selected.map(i=>cardLabel(r.deck[i])).join(' · '):'카드를 눌러 선택하세요.'
- return '<div class="selection-note" role="status"><span>'+names+'</span>'+
-  (ready?'<b>확정 후 '+next.length+'장 · 평균 '+deckStats(r.deck).average+' → '+deckStats(next).average+'마나</b>':'')+fitUpdate(incoming)+'</div>'
+ return '<div class="selection-note"><div role="status"><span>'+names+'</span>'+
+  (ready?'<b>확정 후 '+next.length+'장 · 평균 '+deckStats(r.deck).average+' → '+deckStats(next).average+'마나</b>':'')+'</div>'+fitUpdate(incoming)+'</div>'
 }
 function choiceTile(id,index,choose){
  const locked=index>=r.deck.length-r.protect,chosen=selected.includes(index)
@@ -434,8 +429,8 @@ function forgeCamp(back){
    const {id}=choice,previewDeck=forgePreview(r.deck,selected,id)
    show('<h2>합성 확인</h2>'+heading+'<div class="forge-result">'+
     '<div class="card">'+tile(id)+'</div><div>'+previewDeck.summary+
-    '<p>재료 2장을 소모하고 이번 스테이지의 합성과 정비를 마칩니다.</p>'+
-    '<div class="center">'+btn('후보로 돌아가기',()=>preview())+btn('합성 확정',()=>{
+    '<p>재료 2장 소모 · 이번 정비와 스테이지 합성 종료</p>'+
+    '<div class="center choice-actions">'+btn('후보로 돌아가기',()=>preview())+btn('합성 확정',()=>{
      g.forge(r,selected,id);commit();notify(cardLabel(id)+' 카드를 만들었어요.')
     },'gold','data-forge-confirm="'+id+'"')+'</div></div></div>'+
     previewDeck.links,'stop-sheet forge-sheet')
@@ -444,12 +439,12 @@ function forgeCamp(back){
   const options=forgeOptions(r,selected)
   const link=(source,n)=>[...source.effects,...source.traits].length?
    '<small>'+cardLabel(r.deck[selected[n]])+' · '+[...source.effects,...source.traits].join(' · ')+'</small>':''
-  show('<h2>합성 후보 '+options.length+'장</h2>'+heading+
-   '<p class="pair-note">카드를 눌러 덱 변화를 확인하세요. 확정하기 전에는 재료가 사라지지 않아요.</p>'+
-   '<div class="grid stop-options">'+options.map(row=>'<article><div class="forge-links">'+link(row.left,0)+link(row.right,1)+'</div>'+
-    btn(tile(row.id),()=>preview(row),'card','data-forge-result="'+row.id+'"')+'</article>').join('')+'</div>','stop-sheet forge-sheet')
+  show('<h2>합성 후보 '+options.length+'장 · 미리보기</h2>'+heading+
+   '<div class="grid stop-options">'+options.map(row=>'<article>'+
+    btn(tile(row.id),()=>preview(row),'card','data-forge-result="'+row.id+'"')+
+    '<details class="forge-links"><summary>재료 특성</summary>'+link(row.left,0)+link(row.right,1)+'</details></article>').join('')+'</div>','stop-sheet forge-sheet')
  }
- return title('정비소 · 스테이지당 1회','합성 재료 2장 선택','같은 티어 두 장으로 한 티어 높은 카드 한 장을 만듭니다. 효과나 특성이 이어지는 조합만 선택할 수 있어요.')+
+ return title('정비소 · 스테이지당 1회','합성 재료 2장 선택','같은 티어 2장 → 상위 티어 1장')+
   '<div class="center sticky forge-actions">'+back+btn('합성 후보 보기 · '+selected.length+'/2',selected.length===2?()=>preview():null,'gold')+
   (selected.length?'<small>'+materials()+' → T'+(g.byId.get(r.deck[selected[0]]).tier+1)+'</small>':'')+'</div>'+
   '<div class="grid">'+costOrder(r.deck).map(({id,index})=>{
@@ -468,8 +463,8 @@ function serviceCamp(){
  if(!campMode){
   const canForge=forgePartners(r).size>0
   const reason=fusionUsed(r)?'이번 스테이지의 합성을 이미 사용했어요.':r.deck.length<13?'덱에 12장 이상 남겨야 해서 지금은 교체만 가능해요.':
-   canForge?'스테이지당 1회, 같은 티어 두 장을 한 티어 높은 한 장으로 합성할 수 있어요.':'합성할 수 있는 같은 티어의 재료가 없어요.'
-  return title('정비소','덱 정비','세 가지 정비 중 하나를 선택하세요.')+'<div class="center camp-services">'+
+   canForge?'합성은 스테이지당 1회 · 같은 티어 2장 → 상위 티어 1장':'합성할 수 있는 같은 티어의 재료가 없어요.'
+  return title('정비소','덱 정비')+'<div class="center camp-services">'+
    btn('카드 2장 제거',r.deck.length>=14&&r.deck.length-r.protect>=2?()=>selectMode('remove'):null,'gold')+
    btn('카드 1장 교체',()=>selectMode('swap'),'gold')+
    btn('카드 합성',canForge?()=>selectMode('forge'):null,'gold','data-forge')+'</div>'+

@@ -65,16 +65,17 @@ export function storySheet(run,event,{btn,open,commit,route}){
  function review(choice,goBack){
   const {kind,index}=choice,x=supplyDelta(run,event,choice)
   const changes=()=>{
-   if(!x)return '<div class="tale-preview"><b>보유 골드　'+run.gold+' → '+(run.gold+economy.supply)+'</b><p>덱은 그대로 유지합니다.</p></div>'
+   if(!x)return '<div class="tale-preview"><b>보유 골드　'+run.gold+' → '+(run.gold+economy.supply)+'</b></div>'
    const diff=changePreview(run.deck,x.removed.length?[index]:[],x.added)
    const face=(id,action)=>'<article>'+cardTile(id,{label:action})+'</article>'
    const pairs=(list,label)=>list.length?'<details><summary>'+label+' '+list.length+'쌍</summary>'+pairRows(list)+'</details>':''
    return '<div class="tale-deals">'+x.removed.map(id=>face(id,'제거')).join('')+x.added.map(id=>face(id,'획득')).join('')+'</div>'+
     '<div class="tale-preview"><b>덱 '+run.deck.length+' → '+diff.next.length+'장 · 평균 '+deckStats(run.deck).average+' → '+deckStats(diff.next).average+'마나</b>'+
     (x.removed.length&&index===run.items?.forge?'<p>합성한 카드가 사라져요. 합성 횟수는 돌아오지 않아요.</p>':'')+
-    (pairs(diff.lost,'사라지는 연계')+pairs(diff.gained,'생기는 연계')||'<p>등록된 연계는 그대로예요.</p>')+'</div>'
+    (diff.lost.length||diff.gained.length?'<details class="pair-more"><summary>연계 변화</summary>'+
+     pairs(diff.lost,'사라지는 연계')+pairs(diff.gained,'생기는 연계')+'</details>':'')+'</div>'
   }
-  open(()=>step(story.choices[kind][0])+changes()+'<div class="tale-actions">'+back(goBack,'다시 선택')+
+  open(()=>step(story.choices[kind][0])+changes()+'<div class="tale-actions choice-actions">'+back(goBack,'다시 선택')+
    btn(choiceName(kind)+' 확정',()=>commit(choice,story.choices[kind][1]),'gold tale-confirm')+'</div>')
  }
  choose()

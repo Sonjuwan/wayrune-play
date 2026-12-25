@@ -50,8 +50,8 @@ export function wayPanel(hero,deck,original=rules.starters[hero],mode='deck'){
  const preview=mode==='reward'
  const label=preview?'현재 → 선택 후':mode==='start'?'시작 덱':'시작 → 현재'
  const change=after.map((r,i)=>r.count!==before[i].count||r.links.length!==before[i].links.length?title(r.tag):'').filter(Boolean)
- return '<details class="ways"><summary>'+names[hero]+'의 덱 방향　<small>'+
-  (preview?(change.join(' · ')||'장수와 연계 수 유지'):after.map(r=>title(r.tag)).join(' · '))+'</small></summary>'+
+ return '<details class="ways"><summary>'+names[hero]+'의 덱 방향</summary><p><b>'+
+  (preview?(change.join(' · ')||'장수와 연계 수 유지'):after.map(r=>title(r.tag)).join(' · '))+'</b></p>'+
   '<p>'+label+' · 해당 카드 장수와 연계 쌍을 비교합니다. 준비와 활용을 겸하는 카드는 한 번만 세며 서로 다른 방향에 겹칠 수 있어요.</p>'+
   after.map((row,i)=>topic(row,before[i],counts,mode==='start')).join('')+
   '<p>화살표는 준비에서 활용으로 향합니다. 카드 이름을 눌러 실제 조건을 확인하세요.</p></details>'
