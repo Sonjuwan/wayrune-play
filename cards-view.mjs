@@ -105,14 +105,15 @@ export function manaCurve(ids){
   }).join('')+'</ol></section>'
 }
 
-export function deckList(ids){
+export function deckList(ids,compact=false){
  const counts=new Map()
  for(const id of ids)counts.set(id,(counts.get(id)??0)+1)
  const sorted=[...counts.keys()].sort((a,b)=>card(a).cost-card(b).cost||
   displayCardName(card(a)).localeCompare(displayCardName(card(b)),'ko'))
- return manaCurve(ids)+'<div class="deck-list">'+sorted.map(id=>{
+ return (compact?'':manaCurve(ids))+'<div class="deck-list">'+sorted.map(id=>{
   const c=card(id),n=counts.get(id)
-  return '<details class="deck-entry" name="adventure-deck-entry"><summary>'+tierMark(byId.get(id).tier)+cost(c)+
+  const thumb=compact?'<span aria-hidden="true" class="deck-thumb paint paint'+artwork[c.id]+'"></span>':''
+  return '<details class="deck-entry" name="adventure-deck-entry"><summary>'+thumb+tierMark(byId.get(id).tier)+cost(c)+
    '<span class="deck-title">'+cardNameplate(c)+'</span><span class="copies" aria-label="'+n+'장">×'+n+'</span></summary>'+
    cardFacts(id)+'</details>'
  }).join('')+'</div>'

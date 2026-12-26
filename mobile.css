@@ -834,6 +834,131 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
  .market-head .market-quote{font-size:14px}
 }
 
+/* D211 · keep tools outside the independently scrollable stage. */
+#app.run[data-page=map]:has(.stage-one-map){
+ display:flex;flex-direction:column;gap:5px;box-sizing:border-box;width:min(100%,1000px);
+ height:100dvh;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)
+}
+.run[data-page=map] .stage-one-map{
+ flex:1 1 auto;height:auto;max-height:none;min-height:155px;scrollbar-width:thin;scrollbar-color:#d4ab70 #182e31;
+ background:linear-gradient(#0b1c2299,#091921b0),var(--journey-art) center/cover #203333
+}
+.stage-one-map .trail-backdrop{display:none}
+.trail-node svg.trail-icon{width:24px;height:24px;display:block}
+.stage-one-map .trail-node.available{background:linear-gradient(#81501e,#53341a);border-color:#ffe7a1;box-shadow:0 0 0 2px #362413,0 0 13px #ffb350a1}
+.stage-one-map .trail-node[aria-current] {border:2px solid #8af3cf;box-shadow:0 0 0 2px #143d37,0 0 10px #75e6cf66}
+.stage-one-map .trail-node.visited i{color:#0c2a27;background:#98f1d2;border:1px solid #193b39}
+.stage-one-map .trail-node.closed{color:#93a29c;background:#172526}
+.run[data-page=map]>.run-head{padding-block:0 4px;gap:5px;flex-wrap:nowrap;flex:none;justify-content:space-between}
+.run[data-page=map] .purse{letter-spacing:0;font:700 14px/1 system-ui;white-space:nowrap}
+.run[data-page=map] .tools{flex-wrap:nowrap;gap:6px}
+.run[data-page=map] .stage-head{padding:0;flex:none;min-height:40px;gap:6px}
+.run[data-page=map] .stage-head>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px}
+.run[data-page=map] .stage-head h1{font-size:clamp(18px,2.1vw,24px);margin:0}
+.run[data-page=map] .stage-head small{font-size:13px}
+.run[data-page=map] .map-actions button{padding:5px 10px;min-height:40px}
+.run[data-page=map] .map-actions .it-bag{color:#a1e9dd;background:#132d30;border-color:#619b90}
+@media(max-width:655px){
+ .run[data-page=map] .stage-head>div:first-child{display:grid;gap:1px}
+ .run[data-page=map] .run-head button:not(.screen-toggle),.run[data-page=map] .map-actions button{padding:4px 7px;font-size:13px}
+}
+@media(max-width:525px){
+ #app.run[data-page=map]:has(.stage-one-map){padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right))}
+ .run[data-page=map]>.run-head{display:grid;grid-template-columns:auto auto auto;justify-content:center;gap:4px 7px}
+ .run[data-page=map] .tools{display:contents}
+ .run[data-page=map] .tools :is(.purse,.life,button:first-of-type){grid-row:2;text-align:center}
+ .run[data-page=map] .run-head button{white-space:nowrap}
+ .run[data-page=map] .stage-head small{font-size:11px}
+ .run[data-page=map] .stage-head h1{font-size:16px}
+ .run[data-page=map] .map-actions{gap:3px}
+ .run[data-page=map] .map-actions button{padding-inline:5px}
+}
+@media(max-width:365px){
+ .run[data-page=map] .stage-head small{max-width:80px;line-height:1.08;font-size:10px;letter-spacing:-.2px}
+ .run[data-page=map] .map-actions button{padding-inline:4px;font-size:12px}
+}
+
+/* D211 · ability and mana in the roster, with a stable place for the portrait. */
+.pick .power-mana{
+ position:absolute;top:6px;left:6px;display:grid;place-items:center;width:25px;height:25px;
+ font:700 15px/1 Georgia,serif;color:#fff;border:1px solid #94c4e0;border-radius:50%;
+ background:linear-gradient(145deg,#3671a0,#102b4c);box-shadow:0 2px 5px #08131c
+}
+.pick .hero-choice small{display:block;font:500 clamp(12px,1.55vw,15px)/1.27 system-ui;color:#ade6d9}
+.pick .hero-choice .class-text{gap:3px}
+@media(min-width:541px) and (max-height:440px){
+ .pick .hero-choice .icon{width:43%}
+ .pick .hero-choice .class-text{margin-left:39%;padding-right:7px;gap:2px}
+ .pick .hero-choice strong{font-size:clamp(15px,4.6dvh,20px)}
+ .pick .hero-choice .class-text>span{font-size:13px}
+ .pick .power-mana{top:4px;left:4px;width:21px;height:21px;font-size:13px}
+}
+@media(max-width:540px){
+ .pick .hero-choice .class-text{padding:18px 4px 7px;background:linear-gradient(transparent,#07171dea 25%,#05131b)}
+ .pick .hero-choice .icon{background-position:50% 12%}
+ .pick .hero-choice small{font-size:12px}
+ .pick .hero-choice .class-text>span{font-size:13px}
+ .pick .power-mana{width:21px;height:21px;font-size:13px;top:4px;left:4px}
+}
+
+/* D211 · class and adventure deck sheets only. Keep history and combat lists intact. */
+.sheet:is(.loadout,.deck-sheet){width:min(96vw,1020px)}
+.sheet:is(.loadout,.deck-sheet) .sheet-scroll{padding:8px 11px 12px}
+.loadout .hero-preview{position:sticky;top:-8px;z-index:2;margin:0 -4px 4px;padding:7px 55px 7px 6px;gap:10px;background:#183339;border-bottom:1px solid #b29459a6}
+.loadout .hero-preview .icon{width:48px;height:48px}
+.loadout .hero-preview>div{display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap;min-width:0;margin:0;font-size:14px;line-height:1.35}
+.loadout .hero-preview h2{font-size:21px}
+.loadout .hero-preview p{color:#a6e9d9}
+.loadout .hero-preview .gold{min-height:43px;padding:6px 14px;flex:none;font-size:15px}
+.deck-browser .deck-tools{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:start;margin:0 0 7px}
+.deck-sheet .deck-tools{padding-right:47px}
+.deck-browser .deck-tools h2{margin:0 auto 0 0;line-height:40px;font-size:clamp(16px,2vw,20px)}
+.deck-tools>details{border:1px solid #8d805895;border-radius:7px;margin:0;padding:0 9px;color:#efdbaf;background:#0c232a;min-width:0}
+.deck-tools>details>summary{cursor:pointer;padding:0;font:600 14px/38px system-ui;color:#ead5a8;min-height:38px;white-space:normal}
+.deck-tools>details[open]{flex:1 0 100%;background:#16262b}
+.deck-tools .it-guide>summary small{display:none}
+.deck-browser .deck-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-items:start;gap:3px 6px}
+.deck-browser .deck-entry>summary{grid-template-columns:34px auto 23px minmax(0,1fr) auto 8px;min-height:44px;gap:5px;padding:3px 9px 3px 4px;font-size:14px}
+.deck-browser .deck-thumb{display:block;width:34px;height:34px;background-size:cover;background-position:center;border-radius:5px;border:1px solid #ba9f76}
+.deck-browser .list-mana{width:23px;height:23px;font-size:13px}
+.deck-browser .wr-tier{font-size:12px;gap:2px;padding:2px 4px}
+.deck-browser .deck-title{line-height:1.2}
+.deck-browser .copies{font-size:12px}
+.deck-browser .deck-entry>summary::after{width:6px;height:6px}
+.deck-browser .deck-entry[open]{background:#1b383b}
+.deck-browser .card-facts{display:block;padding:2px 9px 7px}
+.deck-browser .card-facts .detail-art,.deck-browser .card-meta .wr-tier{display:none}
+.deck-browser .card-facts p{font-size:14px;line-height:1.42}
+.deck-browser .card-facts .card-meta{font-size:12px}
+.deck-browser .card-facts .card-effect{font-size:15px}
+.deck-browser .deck-entry{scroll-margin-top:70px;scroll-margin-bottom:5px}
+@media(max-width:775px){
+ .deck-browser .deck-tools{gap:4px}
+ .deck-tools>details>summary{font-size:13px}
+ .deck-tools>details{padding:0 6px}
+ .deck-browser .deck-tools h2{font-size:16px}
+ .loadout .hero-preview .gold{font-size:14px;padding:5px 9px}
+}
+@media(max-width:525px){
+ .sheet:is(.loadout,.deck-sheet) .sheet-scroll{padding-inline:9px}
+ .loadout .hero-preview{display:grid;grid-template-columns:auto 1fr;padding:4px 5px 7px;gap:7px}
+ .loadout .hero-preview>div{padding-right:34px;font-size:13px}
+ .loadout .hero-preview .gold{grid-column:1/-1;width:100%}
+ .deck-sheet .deck-tools{padding-right:0}
+ .deck-sheet .deck-tools h2{margin-right:5px}
+ .deck-tools>details.curve-guide{margin-right:auto}
+ .deck-sheet .curve-guide:not([open]){margin-right:40px}
+ .deck-browser .deck-entry{scroll-margin-top:124px}
+}
+
+.pick .hero-choice small{word-break:keep-all;text-wrap:balance}
+.sheet:is(.loadout,.deck-sheet) .dismiss{z-index:4}
+.deck-sheet .deck-tools:not(:has(>details[open])){position:sticky;top:-8px;z-index:1;padding-block:6px;background:#183339}
+.loadout .hero-preview{padding-block:4px}
+@media(max-width:525px){
+ .pick .hero-choice small{display:flex;align-items:center;justify-content:center;min-height:2.54em}
+}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}

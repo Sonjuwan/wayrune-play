@@ -18,7 +18,7 @@ import {buildParam,checkpoint,SaveConflict,compareVersions,resumeParam} from './
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
 import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
-import {cardTile as tile,effectHtml,costOrder,cardNameplate,deckStats,deckList,rewardCard,rewardPackName} from './cards-view.mjs'
+import {cardTile as tile,effectHtml,costOrder,cardNameplate,deckStats,deckList,manaCurve,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
 import {protectGameTouches,toggleLandscape,quickLandscape,landscapeControl} from './battle-screen.mjs'
 protectGameTouches(document)
@@ -114,6 +114,10 @@ function show(html,kind=''){
  if(!modal.open)modal.showModal()
  modal.querySelector('.dismiss').focus({preventScroll:true})
 }
+// If a player opens the last visible row, expose its effect in the same pane.
+modal.addEventListener('toggle',e=>{
+ if(e.target.open&&e.target.matches('.deck-browser .deck-entry'))e.target.scrollIntoView({block:'nearest'})
+},true)
 modal.addEventListener('close',()=>{if(!modal.open){clearReader();modal.replaceChildren();actions.length=Math.min(modalStart,actions.length)}})
 function confirmDo(msg,fn,label='확인'){
  show('<h2>'+msg+'</h2><div class="center">'+btn('취소',()=>modal.close())+btn(label,fn,'gold')+'</div>','question')
@@ -128,7 +132,11 @@ const tips=['방어도 +2','적 영웅에게 피해 2','대상에게 피해 1','
 const sigil=h=>picture('hero-'+h,'icon')
 function title(k,t,sub=''){return '<div class="title"><small>'+k+'</small><h1>'+t+'</h1>'+sub+'</div>'}
 function deck(ids=r.deck,label='모험 덱',hero=r?.stageMap===1?r.hero:null,mode='deck'){
- return '<h2>'+label+' · '+ids.length+'장</h2>'+(hero?wayPanel(hero,ids,undefined,mode):'')+(mode==='deck'&&r?.items?linkPanel(r):'')+deckList(ids)
+ const hints=mode==='start'?firstPlay(hero,cardLabel):r?.items?linkPanel(r):''
+ const stats=deckStats(ids)
+ return '<section class="deck-browser"><div class="deck-tools"><h2>'+label+' · '+ids.length+'장</h2>'+
+  '<details class="curve-guide"><summary>평균 '+stats.average+'마나</summary>'+manaCurve(ids)+'</details>'+
+  (hero?wayPanel(hero,ids,undefined,mode):'')+hints+'</div>'+deckList(ids,true)+'</section>'
 }
 function help(){show('<h2>모험 안내</h2><p>'+(r&&r.stageMap!==1?'세 지역의 연결된 길을 따라 총 12전을 치릅니다.':'1스테이지의 길을 골라 물문장 할렌에게 도전하세요. 지름길과 전투·정비·보급·상점 선택에 따라 방문 수와 상대가 달라집니다.')+'</p><p>v0.45부터 새로 시작한 모험에서는 출발과 2·5·8전 뒤에 유물, 1·4·7·10전 뒤에 포션을 골라요. 보스와 무승부는 제외해요. 포션과 유물은 세 칸씩이고, 같은 포션도 한 병에 한 칸을 씁니다. 내 턴에 포션을 한 병 쓸 수 있어요. 사용 자체는 마나를 쓰지 않으며 카드나 주문으로 세지 않아요. 쓴 병은 패배해도 돌아오지 않아요. 유물 장착 후 정예 승리를 포함해 3연승하면 보스전 전에 한 개를 진화시킬 수 있어요. 스테이지당 한 번만 가능합니다.</p><p>지도에서 장소를 누르면 다음 길과 정보를 살펴볼 수 있어요. 보스까지의 전투 수에는 선택한 지점의 전투와 보스전이 포함되고 재도전은 제외됩니다. 여정 기록에서 방문한 장소와 카드 선택을 다시 볼 수 있어요. 덱 발자취에서 각 선택 직후의 덱을 확인하세요. 새 모험을 시작하면 직전 모험의 기록은 바뀝니다. ' + (r&&r.stageMap!==1?'':'정비소에서 스테이지당 한 번, T0~T3 중 같은 티어 두 장을 합쳐 한 티어 높은 카드 한 장을 만들 수 있어요. ') + '정비소에서는 제거할 카드를 고른 뒤 상세를 눌러 사라지는 연계를 볼 수 있어요. 상점에서는 내 덱과 비교로 구입 후 골드와 연계를 확인하세요. 상점에서 골드로 카드를 구입하거나 제거할 수 있습니다.'+(r?.marketEdition===1?' 유물은 하나에 55골드, 포션은 한 병에 15골드예요. 물품을 누르면 효과와 구입 후 잔액을 볼 수 있어요.':'')+' 패배하거나 항복하면 라이프를 하나 잃습니다. 일반·정예전은 살아남으면 패배해도 보상을 받고, 보스전은 라이프가 남아 있으면 재도전합니다. 무승부는 라이프를 잃지 않고 같은 전투를 다시 합니다. 라이프 회복은 없습니다.</p><p>오른쪽 아래 손패를 눌러 펼치고 카드를 전장으로 끌어 놓으세요. 펼친 손패는 오른쪽 카드가 위에 놓입니다. 카드나 전장의 하수인을 길게 누르면 크게 볼 수 있고, 손을 떼면 닫힙니다. 카드를 사용해도 손패가 열린 상태를 유지하고, 턴을 끝내거나 손패 버튼을 누르면 접힙니다. 사용할 수 없는 카드는 살펴볼 때 경고하지 않고 실제로 사용하려고 할 때만 안내합니다. 공격자와 영웅 능력도 끌어 대상을 지정할 수 있습니다. 전투 설정에서 게임 나가기를 선택하면 같은 기기에서 이어갈 수 있습니다. 공격력 / 생명력 순으로 표시합니다. 초록 테두리는 지금 행동할 수 있다는 뜻입니다. 손패에서 카드가 나올 때 그 자리가 붉게 빛납니다. 소환 위치는 왼쪽부터 셉니다.</p><p>내 차례와 상대 차례를 합쳐 1턴으로 표시합니다. 매 턴 마나가 최대 10까지 성장합니다. 손패 한도는 10장, 전장은 7칸입니다. 빈 덱에서 뽑으면 피로 피해가 1씩 늘어납니다.</p><p>각 묶음의 3장 펼쳐보기에서 카드 세 장을 함께 비교하고 닫기로 돌아올 수 있어요. ‘내 덱과 비교’로 묶음별 새 종류와 내 덱의 연계 카드를 확인하세요. 비교 화면의 연계도는 묶음 안의 관계이고 덱 연계는 기존 카드 중 연결된 종류 수입니다. 교체 중에는 덱 연계를 눌러 남기는 카드와 비교하세요. 보상 카드의 그림과 이름, 마나, T0~T4 단계를 확인하세요. 묶음마다 연계도 높음·중간·낮음 중 하나가 정해져요. 티어 합은 각각 3·4·5이고 같은 연계도가 여러 번 나올 수 있어요. 카드를 가리키거나 길게 누르면 확대됩니다. 한 번 누르면 확대 카드를 열어 둘 수 있습니다. 이 묶음 받기를 누르면 세 장을 함께 받습니다. 건너뛰기도 가능합니다. 36장을 넘으면 기존 카드만 교체합니다. 진행 상황은 이 브라우저에 자동 저장됩니다. 메인 메뉴에서 이어하기를 누르세요.</p>')}
 function go(next,saveBeforeLeaving=false){
@@ -157,7 +165,7 @@ function heroDetails(h,name,ability,tip){
   else begin()
  }
  show('<div class="hero-preview">'+sigil(h)+'<div><h2>'+name+'</h2><b>'+ability.name+' · '+ability.cost+'마나</b><p>'+tip+'</p></div>'+
- btn('이 직업으로 출발',start,'gold')+'</div>'+firstPlay(h,cardLabel)+deck(rules.starters[h],'시작 덱',h,'start'),'loadout')
+ btn('이 직업으로 출발',start,'gold')+'</div>'+deck(rules.starters[h],'시작 덱',h,'start'),'loadout')
 }
 function screenIcon(){
  const {exit,label}=landscapeControl()
@@ -281,7 +289,7 @@ function map(){
   const returnLink=()=>back?btn('전체 지도로 돌아가기',back,'back-overview'):''
   const event=can&&n.type==='supply'&&supplyAt(r,g.chartFor(r),n.id)
   if(!event)return show(roomDetails(r,n,can,status,{btn,enter})+returnLink(),'route-sheet')
-  storySheet(r,event,{btn,route:()=>roomDetails(r,n,can,status,{hintsOnly:true})+returnLink(),
+  storySheet(r,event,{btn,route:()=>roomDetails(r,n,can,status,{hintsOnly:true}),backToMap:returnLink,
    open:content=>{actions.length=modalStart;show(content(),'tale-sheet')},
    commit:(choice,ending)=>{visitStop(r,n.id,choice);commit();notify(ending)}})
  }
@@ -315,7 +323,8 @@ function map(){
    node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}}
   }
  }
- return journeyMap(r,{btn,overview,inspect,journal})+(r.items?'<div class="item-access">'+btn('유물 '+r.items.stage.slots.filter(Boolean).length+' · 포션 '+r.items.vials.filter(Boolean).length,()=>show(itemPage(r,{btn,show,commit,confirmDo},true),'it-replace'),'it-bag')+'</div>':'')
+ const items=r.items?btn('유물 '+r.items.stage.slots.filter(Boolean).length+' · 포션 '+r.items.vials.filter(Boolean).length,()=>show(itemPage(r,{btn,show,commit,confirmDo},true),'it-replace'),'it-bag'):''
+ return journeyMap(r,{btn,overview,inspect,journal,items})
 }
 function readCard(id){
  const c=g.card(id),copy=c.detailDescription||c.description||''
@@ -512,7 +521,11 @@ function focusStageMap(){
  const next=board?.querySelector('.trail-node.available')
  if(!next)return
  const place=()=>{
-  board.scrollTop=next.offsetTop-board.clientHeight/2
+  // Frame the last stop and next choice together on the vertical branching map.
+  const current=board.querySelector('.trail-node[aria-current]')
+  const y=board.classList.contains('branch-map')&&current?
+   Math.max((current.offsetTop+next.offsetTop)/2,next.offsetTop-board.clientHeight/2+30):next.offsetTop
+  board.scrollTop=y-board.clientHeight/2
   board.scrollLeft=next.offsetLeft-board.clientWidth/2
  }
  place()

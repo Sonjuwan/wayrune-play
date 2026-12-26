@@ -8,7 +8,16 @@ import {enemies} from './data.mjs'
 
 const regionNames=['나루 초소','종루 시장','성문 고원']
 const enemy=id=>enemies.find(e=>e.id===id)
-const symbols={일반:'⚔',정예:'✦',보스:'♛',shop:'▤',supply:'◆',camp:'⚒'}
+// Self-contained strokes keep the markers uniform across mobile emoji fonts.
+const signs={
+ '일반':'M4 4l5 1 11 12-3 3L5 9zM15 22l7-7M19 19l5 5M5 24l4-5m-4-4 7 7m4-13 3-4 5-1-1 5-4 4M8 17l2-2',
+ '정예':'M14 2l4 8 8 4-8 4-4 8-4-8-8-4 8-4zM14 11v6m-3-3h6',
+ '보스':'M5 19L3 7l6 5 5-9 5 9 6-5-2 12zM6 23h16M14 12v3',
+ shop:'M4 13v11h20V13M2 10l4-6h16l4 6q-2 6-8 1-4 5-8 0-5 5-8-1zM11 24v-7h6v7M10 10l1-6m7 6-1-6',
+ supply:'M3 11l3-6h16l3 6v12H3zM3 13h8m6 0h8M11 11h6v6h-6zM7 14v9m14-9v9',
+ camp:'M4 7l6-4 5 5-3 3 11 11-3 3L9 14l-2 2-5-5zM18 4q6 0 7 6l-4-1-5 5M9 17l-5 5 2 2 5-5'
+}
+const marker=key=>'<svg class="trail-icon" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="'+signs[key]+'"/></svg>'
 const label=n=>n.type==='battle'?enemy(n.encounter??n.id).type+'전':n.type==='shop'?'상점':n.type==='camp'?'정비소':'보급소'
 const pos=(chart,n)=>[chart[0].origin===undefined?16+68*n.lane:8+84*n.lane,(n.rank+.5)*100/(chart.at(-1).rank+1)]
 function roads(chart,run,open,possible,horizontal){
@@ -46,7 +55,7 @@ export function routeRanges(chart){
  }
  return ranges
 }
-export function journeyMap(r,{btn,inspect,overview,journal}){
+export function journeyMap(r,{btn,inspect,overview,journal,items=''}){
  const staged=r.stageMap===1,region=staged?1:Math.ceil(r.step/4),chart=chartFor(r),open=reachable(r,chart)
  const possible=new Set(open)
  for(const n of chart)if(possible.has(n.id))for(const id of n.next)possible.add(id)
@@ -54,13 +63,13 @@ export function journeyMap(r,{btn,inspect,overview,journal}){
  const broad=r.roadEdition===2
  const control=broad?btn('전체 지도',()=>overview(),'route-overview-trigger'):'<span class="map-key">금빛 테두리 · 이동 가능</span>'
  return '<div class="stage-head"><div><small>'+progress+'</small><h1>'+regionNames[region-1]+'</h1></div><div class="map-actions">'+
-  (staged&&journal?btn('여정 기록',journal,'journal-trigger'):'')+control+'</div></div>'+
-  '<section class="trail-board'+(staged?' stage-one-map':'')+(broad?' branch-map':'')+'" aria-label="지역 경로 지도"><span aria-hidden="true" class="trail-backdrop paint paint'+art['landscape-'+(region-1)]+'"></span><div class="trail-frame">'+roads(chart,r,open,possible,false)+roads(chart,r,open,possible,true)+chart.map(n=>{
+  items+(staged&&journal?btn('여정 기록',journal,'journal-trigger'):'')+control+'</div></div>'+
+  '<section class="trail-board'+(staged?' stage-one-map':'')+(broad?' branch-map':'')+'" aria-label="지역 경로 지도" style="--journey-art:var(--art-'+art['landscape-'+(region-1)]+')"><span aria-hidden="true" class="trail-backdrop paint paint'+art['landscape-'+(region-1)]+'"></span><div class="trail-frame">'+roads(chart,r,open,possible,false)+roads(chart,r,open,possible,true)+chart.map(n=>{
    const visited=r.trail.includes(n.id),can=open.includes(n.id),current=r.trail.at(-1)===n.id
    const [lane,rank]=pos(chart,n),name=staged&&n.encounter?enemy(n.encounter).name:label(n),status=routeStatus(r,n,chart)
    const sameRow=chart.filter(other=>other!==n&&other.rank===n.rank)
    const gap=Math.min(1,...sameRow.map(other=>Math.abs(other.lane-n.lane)))
-   return btn('<span class="trail-icon" aria-hidden="true">'+symbols[n.type==='battle'?enemy(n.encounter??n.id).type:n.type]+'</span>'+(can&&r.retry?'<i aria-hidden="true">↻</i>':visited?'<i aria-hidden="true">✓</i>':''),
+   return btn(marker(n.type==='battle'?enemy(n.encounter??n.id).type:n.type)+(can&&r.retry?'<i aria-hidden="true">↻</i>':visited?'<i aria-hidden="true">✓</i>':''),
     ()=>inspect(n,can,status),'trail-node '+(can?'available':visited?'visited':possible.has(n.id)?'future':'closed'),
     'data-node="'+n.id+'" style="--lane:'+lane+'%;--rank:'+rank+'%;--node-width:'+(84*gap-2)+'%" aria-label="'+name+' · '+status+'"'+(current?' aria-current="location"':''))
   }).join('')+'</div></section>'
