@@ -9451,6 +9451,18 @@ body:has(.lobby-main[data-wallpaper]) :is(#solo-app-banner,#solo-game-update,.ro
  position:absolute!important;inset:6% 96% auto auto!important;transform:none!important;translate:none!important;
  margin:0!important;width:clamp(26px,6.5dvh,58px)!important;height:clamp(16px,4.2dvh,38px)!important;z-index:12;display:grid!important;place-items:center
 }
+/* D212. Keep an empty secret badge from intercepting weapon inspection.
+   Anchor a live counter to the portrait, away from the weapon and the hand. */
+#root .classic-table .hero-center>.secret-row[aria-hidden=true]{pointer-events:none}
+#root .classic-table .self-hero-zone .hero-center>.secret-row[data-secret-class]{
+ inset:auto auto calc(100% - 16px) 50%!important;translate:-50% 0!important;
+ width:max-content!important;height:auto!important
+}
+@media (orientation:portrait){
+ #root .classic-table .self-hero-zone .hero-center>.secret-row[data-secret-class]{
+  inset:100% auto auto 50%!important
+ }
+}
 #root .wr-snipe-arrow{
  visibility:hidden;position:absolute;z-index:62;width:clamp(21px,6dvh,44px);height:5px;
  margin-left:calc(-1 * clamp(21px,6dvh,44px));pointer-events:none;transform-origin:right center;
