@@ -1,11 +1,10 @@
 import {rewardLinks} from './item-links.mjs'
 import {rewardDirections} from './ways.mjs'
-import {ids as artwork} from './art.mjs'
 // Inspect only the visible cards. No generator, RNG, AI score or inferred combat result.
 import {byId,card} from './game.mjs'
 import {links} from './offers.mjs'
 import {displayCardName} from './display.mjs'
-import {cardFacts,costOrder,deckStats,html,rewardPackName,synergyNames} from './cards-view.mjs'
+import {cardFacts,cardTile,costOrder,deckStats,html,rewardPackName,synergyNames} from './cards-view.mjs'
 
 const label=id=>html(displayCardName(card(id)))
 const types=ids=>costOrder([...new Set(ids)]).map(x=>x.id)
@@ -44,8 +43,8 @@ function pairList(rows,source){
 }
 function detail(item){
  const {id,copies,owned}=item
- return '<article class="fit-card"><span aria-hidden="true" class="paint offer-art paint'+artwork[card(id).id]+'"></span><small>'+card(id).cost+'마나 · '+(owned?'덱에 '+owned+'장':'새 종류')+'</small>'+
-  '<details class="fit-effect"><summary>'+label(id)+(copies>1?' ×'+copies:'')+'</summary>'+cardFacts(id)+'</details>'+
+ return '<article class="fit-card"><details class="fit-effect"><summary>'+cardTile(id,{compact:true})+
+  '<small>'+(copies>1?'묶음 '+copies+'장 · ':'')+(owned?'보유 '+owned+'장':'새 종류')+'</small></summary>'+cardFacts(id)+'</details>'+
   (pairList(item.deck,'내 덱')||'<p>내 덱에 등록된 짝이 없어요.</p>')+pairList(item.pack,'같은 묶음')+'</article>'
 }
 
@@ -65,7 +64,8 @@ export function compareRewards(run,index,removed,button){
  const cost=current.over?'교체할 카드 '+current.over+'장을 고르면 평균 마나가 정해져요.':
   '평균 마나 '+deckStats(run.deck).average+' → '+current.average
  const loss=current.lost.length?'<div class="fit-loss">내 덱에서 마지막 한 장이 빠져요 · '+current.lost.map(label).join(' · ')+'</div>':''
- return header+tabs+'<div class="fit-cost">'+rank+'　·　'+cost+'</div>'+loss+rewardDirections(run,index,removed,current.over)+rewardLinks(run,index,removed??[])+
+ return header+tabs+'<div class="fit-cost">'+rank+'　·　'+cost+'</div>'+loss+
+  '<div class="fit-guides">'+rewardDirections(run,index,removed,current.over)+rewardLinks(run,index,removed??[])+'</div>'+
   '<section class="fit-list" aria-label="선택한 묶음의 연계">'+current.items.map(detail).join('')+'</section>'+
   '<footer>덱 연계는 연결된 기존 카드의 종류 수예요. 카드 이름을 눌러 효과를 확인하세요.</footer>'
 }

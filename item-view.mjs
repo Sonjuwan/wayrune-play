@@ -51,8 +51,8 @@ export function itemPage(r,{btn,show,commit,confirmDo},browse=false){
 
 // The shop supplies a quoted list. Looking, changing the selected slot and
 // cancelling do not write to the run. Only the final action calls purchase.
-export function marketShelf(r,quotes,{btn,open,cancel,purchase,browse}){
- if(!quotes.length)return ''
+export function marketShelf(r,quotes,{btn,open,cancel,purchase,browse,service=''}){
+ if(!quotes.length)return service
  const t=r.items
  function review(index,slot){
   const {id,slots,relic,free,price,left,reason}=quotes[index]
@@ -82,10 +82,10 @@ export function marketShelf(r,quotes,{btn,open,cancel,purchase,browse}){
    (reason||chosen===undefined?'':btn((replace?'교체 구입':'구입 확정')+' · '+price+'골드',()=>purchase(index,chosen),'gold','data-market-buy="'+index+'"'))+'</div>'
  }
  return '<section class="market-goods" aria-label="유물과 포션 판매"><div class="market-heading"><h2>유물과 포션</h2>'+
-  btn('보유품 보기 · 유물 '+t.stage.slots.filter(Boolean).length+'/3 · 포션 '+t.vials.filter(Boolean).length+'/3',browse,'it-bag')+
+  btn('보유품 보기 · 유물 '+t.stage.slots.filter(Boolean).length+'/3 · 포션 '+t.vials.filter(Boolean).length+'/3',browse,'it-bag')+service+
   '</div><div class="market-stock">'+quotes.map(({id,price,left,reason,sold},index)=>{
    const x=book[id]
-   return btn(badge(id)+'<span><small>'+x.type+' · '+price+'골드</small><b>'+x.name+'</b><em>'+(reason||'구입 후 '+left+'골드')+'</em></span>',
+   return btn(badge(id)+'<span><small>'+x.type+' <strong>'+price+'골드</strong></small><b>'+x.name+'</b><em>'+(reason||'구입 후 '+left+'골드')+'</em></span>',
     sold?null:()=>open(()=>review(index)),'market-product','data-market="'+id+'" aria-haspopup="dialog"')
   }).join('')+'</div></section>'
 }

@@ -74,13 +74,20 @@ export function journeyMap(r,{btn,inspect,overview,journal,items=''}){
     'data-node="'+n.id+'" style="--lane:'+lane+'%;--rank:'+rank+'%;--node-width:'+(84*gap-2)+'%" aria-label="'+name+' · '+status+'"'+(current?' aria-current="location"':''))
   }).join('')+'</div></section>'
 }
+function shopPrices(r){
+ const price=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'골드</dd></div>'
+ const extras=r.marketEdition===1&&r.items?
+  price('유물 '+marketPolicy.relics+'종',marketPolicy.relicPrice)+price('포션 '+marketPolicy.potions+'종',marketPolicy.potionPrice):''
+ return '<h2 class="stop-title">'+marker('shop')+'길목 상점 <small>보유 '+r.gold+'골드</small></h2>'+
+  '<dl class="price-board" aria-label="상품별 단가">'+economy.prices.map((p,i)=>price('T'+(i+1)+' 카드',p)).join('')+
+  extras+price('1장 제거',economy.remove)+'</dl>'
+}
 export function roomDetails(r,n,can,status,{btn,enter,hintsOnly=false}){
  const tale=n.type==='supply'&&supplyAt(r,chartFor(r),n.id)?.story
  const e=n.type==='battle'?enemy(n.encounter??n.id):null
  const details=e?'<small>'+e.type+'전</small><h2>'+e.name+'</h2>':
-  n.type==='shop'?'<h2>길목 상점</h2><p>T1 · T2 · T3 카드가 각각 '+economy.prices.join(' · ')+'골드예요. 한 장 제거는 '+economy.remove+'골드입니다.</p>'+
-   (r.marketEdition===1&&r.items?'<p>유물 '+marketPolicy.relics+'종은 각 '+marketPolicy.relicPrice+'골드, 포션 '+marketPolicy.potions+'종은 각 '+marketPolicy.potionPrice+'골드예요. 물품마다 한 번씩 살 수 있어요.</p>':''):
-  n.type==='camp'?'<h2>정비소</h2><p>2장 제거 · 동티어 1장 교체'+(r.stageMap===1&&!fusionUsed(r)?' · 2장 합성':'')+' 중 하나<br>덱 최소 12장</p>':
+  n.type==='shop'?shopPrices(r):
+  n.type==='camp'?'<h2 class="stop-title">'+marker('camp')+'정비소</h2><p>2장 제거 · 같은 티어 1장 교체'+(r.stageMap===1&&!fusionUsed(r)?' · 2장 합성':'')+' 중 하나</p>':
   tale?'<small>보급소</small><h2>'+tale.title+'</h2><p>'+tale.opening+'</p>':
   '<h2>보급소</h2><p>이 길로 이동하면 '+economy.supply+'골드를 얻습니다.</p>'
  const action=e?(r.retry?'다시 도전':'전투 시작'):n.type==='shop'?'상점 입장':n.type==='camp'?'덱 정비':'보급 받기'
@@ -112,7 +119,10 @@ export function roomDetails(r,n,can,status,{btn,enter,hintsOnly=false}){
    (e&&can?'<p class="room-stakes">승리 시 +'+economy.victory[e.type]+'골드'+(risk?'<br><strong>'+risk+'</strong>':'')+'</p>':'')
  }
  if(hintsOnly)return guide+landmark+exits
- return details+guide+(r.stageMap===1||!e?landmark+exits:'')+(can?btn(action,()=>enter(n),'gold enter-room'):'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
+ const hint=n.type==='shop'?'표시 가격은 개당 · 상품별 1회 구입':n.type==='camp'?'덱 최소 12장':''
+ const go=can?btn(action,()=>enter(n),'gold enter-room'):''
+ const entry=hint?'<div class="choice-actions stop-entry"><small>'+hint+'</small>'+go+'</div>':go
+ return details+guide+(r.stageMap===1||!e?landmark+exits:'')+(can?entry:'<p class="muted">'+(r.trail.includes(n.id)?'이미 지나온 장소예요.':status==='지나친 갈림길'?'지금 선택한 길에서는 갈 수 없어요.':'이 장소로 이어진 길을 따라가세요.')+'</p>')
 }
 
 // Color each reachable subgraph from the first three roads. After a join a

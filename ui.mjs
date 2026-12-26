@@ -347,8 +347,11 @@ function readRewardPack(index){
 }
 function shop(){
  const {stock,sold,removed}=r.shop
+ const available=!removed&&r.gold>=economy.remove&&r.deck.length>12
+ const removal=removed?'이용 완료':r.deck.length<=12?'덱 최소 12장':!available?(economy.remove-r.gold)+'골드 부족':economy.remove+'골드'
+ const serviceButton='<div class="shop-service">'+btn('카드 제거 · '+removal,available?()=>service():null,'remove-card','aria-haspopup="dialog"')+'</div>'
  const goods=marketShelf(r,marketQuotes(r),{
-  btn,
+  btn,service:serviceButton,
   open:content=>{actions.length=modalStart;show(content(),'it-replace market-sheet')},
   cancel:()=>modal.close(),
   browse:()=>show(itemPage(r,{btn,show,commit,confirmDo},true),'it-replace'),
@@ -360,13 +363,13 @@ function shop(){
  })
  const review=(id,i)=>{
   actions.length=modalStart
-  show('<h2>'+cardLabel(id)+' 한 장 제거</h2><div class="change-summary">'+r.gold+' → '+(r.gold-economy.remove)+'골드</div>'+
-   removePreview(r.deck,[i],false,true)+'<div class="center removal-actions choice-actions">'+btn('취소',service)+
+  show('<h2>카드 1장 제거</h2><div class="removal-card">'+tile(id)+'</div><div class="removal-delta"><div class="change-summary">'+r.gold+' → '+(r.gold-economy.remove)+'골드</div>'+
+   removePreview(r.deck,[i],false,true)+'</div><div class="center removal-actions choice-actions">'+btn('취소',service)+
    btn(economy.remove+'골드로 제거',()=>{removeAtShop(r,i);commit()},'gold')+'</div>','stop-sheet')
  }
  const service=()=>{
   actions.length=modalStart
-  show('<h2>카드 1장 제거 · '+economy.remove+'골드</h2><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
+  show('<h2>카드 1장 제거 · '+economy.remove+'골드</h2><small>상점당 1회 · 덱 최소 12장</small><div class="grid">'+costOrder(r.deck).map(({id,index:i})=>
    btn(tile(id),()=>review(id,i),'card')).join('')+'</div>','shop-removal')
  }
  return '<div class="stage-head"><div><small>모험 상점</small><h1>길목 상점</h1></div>'+'<div class="loot-tools">'+btn('내 덱과 비교',()=>show(stockPreview(r),'stop-sheet'),'check-fit','aria-haspopup="dialog"')+
@@ -377,9 +380,7 @@ function shop(){
    return '<article class="shop-item">'+btn(rewardCard(id,r.deck),()=>readCard(id),'offer-card','data-reward-id="'+id+'"')+
     (!gone&&!full&&r.gold>=price?'<small class="stock-hint">구입 후 '+(r.gold-price+purchaseRefund(r,price))+'골드</small>':'')+
     btn(reason+(gone?'':' · '+price+'골드'),!gone&&!full&&r.gold>=price?()=>{const refund=purchaseRefund(r,price);buyCard(r,id);commit();notify(displayCardName(g.card(id))+' 한 장을 덱에 넣었어요.'+(refund?' 표찰로 '+refund+'골드를 돌려받았어요.':''))}:null,'gold buy-card')+'</article>'
-  }).join('')+'</section><section class="shop-service"><div><h2>카드 제거</h2><small>이 상점에서 한 번 · 덱 최소 12장</small></div>'+
-   btn(removed?'이용 완료':r.deck.length<=12?'덱 최소 12장':r.gold<economy.remove?'골드 부족':economy.remove+'골드 · 카드 선택',
-    !removed&&r.gold>=economy.remove&&r.deck.length>12?service:null,'remove-card')+'</section>'
+  }).join('')+'</section>'
 }
 function openFit(index=0){
  actions.length=modalStart
@@ -429,7 +430,7 @@ function selectionNote(incoming=[]){
 }
 function choiceTile(id,index,choose){
  const locked=index>=r.deck.length-r.protect,chosen=selected.includes(index)
- return btn((locked?'<b class="protect-tag">새 카드 · 보호 중</b>':chosen?'<b class="protect-tag">제거 선택</b>':'')+tile(id),
+ return btn((locked?'<b class="protect-tag">새 카드 · 보호 중</b>':chosen?'<b class="protect-tag">'+(r.page==='loot'?'교체 선택':'제거 선택')+'</b>':'')+tile(id),
   locked?null:()=>choose(index),'card '+(chosen?'picked':''),'data-slot="'+index+'" aria-pressed="'+chosen+'"')
 }
 function forgeCamp(back){
@@ -468,6 +469,15 @@ function forgeCamp(back){
     'card '+(picked?'picked':''),'data-slot="'+index+'" aria-pressed="'+picked+'"')
   }).join('')+'</div>'
 }
+const tools={
+ remove:'M10 8H5v25h18v-5M12 4h22v23H12zM17 16h12',
+ swap:'M3 8h12v22H3zM25 8h12v22H25zM10 14h20l-4-4m4 4-4 4M30 24H10l4-4m-4 4 4 4',
+ forge:'M5 30l-3-14 9-2 4 15zM25 29l4-15 9 2-4 14zM20 3l2 7 6 2-6 2-2 7-2-7-6-2 6-2zM14 35h12'
+}
+function campTool(key,label,detail,action){
+ const mark='<svg aria-hidden="true" viewBox="0 0 40 40"><path d="'+tools[key]+'"/></svg>'
+ return btn(mark+'<strong>'+label+'</strong><small>'+detail+'</small>',action,'camp-tool','aria-label="'+label+'" data-camp-tool="'+key+'"'+(key==='forge'?' data-forge':''))
+}
 let campMode=null
 function serviceCamp(){
  if(r.stageMap!==1)return edit()
@@ -475,13 +485,14 @@ function serviceCamp(){
  const back=btn('다시 선택',()=>selectMode(null))
  if(!campMode){
   const canForge=forgePartners(r).size>0
-  const reason=fusionUsed(r)?'이번 스테이지의 합성을 이미 사용했어요.':r.deck.length<13?'덱에 12장 이상 남겨야 해서 지금은 교체만 가능해요.':
-   canForge?'합성은 스테이지당 1회 · 같은 티어 2장 → 상위 티어 1장':'합성할 수 있는 같은 티어의 재료가 없어요.'
-  return title('정비소','덱 정비')+'<div class="center camp-services">'+
-   btn('카드 2장 제거',r.deck.length>=14&&r.deck.length-r.protect>=2?()=>selectMode('remove'):null,'gold')+
-   btn('카드 1장 교체',()=>selectMode('swap'),'gold')+
-   btn('카드 합성',canForge?()=>selectMode('forge'):null,'gold','data-forge')+'</div>'+
-   '<p class="service-note">'+reason+(r.protect?' 방금 받은 '+r.protect+'장은 보호됩니다.':'')+'</p>'
+  const canRemove=r.deck.length>=14&&r.deck.length-r.protect>=2
+  const forgeHint=fusionUsed(r)?'이번 스테이지 사용 완료':r.deck.length<13?'덱 최소 12장':
+   canForge?'같은 티어 2장 → 상위 1장':'합성 가능한 재료 없음'
+  return title('정비소 · 덱 '+r.deck.length+'장','덱 정비')+'<div class="camp-services">'+
+   campTool('remove','카드 2장 제거',canRemove?'덱 '+r.deck.length+' → '+(r.deck.length-2)+'장':'덱 최소 12장',canRemove?()=>selectMode('remove'):null)+
+   campTool('swap','카드 1장 교체','같은 티어 · 장수 유지',()=>selectMode('swap'))+
+   campTool('forge','카드 합성',forgeHint,canForge?()=>selectMode('forge'):null)+'</div>'+
+   '<p class="service-note">한 가지 선택 · 합성은 스테이지당 1회'+(r.protect?' · 새 카드 '+r.protect+'장 보호':'')+'</p>'
  }
  if(campMode==='forge')return forgeCamp(back)
  const remove=campMode==='remove'

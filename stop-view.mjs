@@ -2,7 +2,7 @@ import {purchaseRefund} from './item-state.mjs'
 import {card} from './game.mjs'
 import {economy} from './journey.mjs'
 import {displayCardName} from './display.mjs'
-import {cardFacts,deckStats,html,synergyNames,costOrder} from './cards-view.mjs'
+import {cardFacts,cardTile,deckStats,html,synergyNames,costOrder} from './cards-view.mjs'
 import {changePreview} from './deck-links.mjs'
 import {fit} from './reward-fit.mjs'
 
@@ -32,12 +32,11 @@ export function removePreview(deck,slots,additional=false,fold=false){
 export function swapPreview(deck,slot,ids,choose){
  const old=deck[slot],ordered=costOrder(ids)
  const preview=changePreview(deck,[slot])
- return '<h2>'+name(old)+' 교체</h2><div class="change-summary">기존 '+preview.changed[0].from+'장 → '+preview.changed[0].to+
-  '장 · 현재 평균 '+deckStats(deck).average+'마나</div>'+
-  '<p class="pair-note">카드를 누르면 바로 교체합니다.</p><div class="grid stop-options">'+
+ return '<h2>'+name(old)+' 교체</h2><div class="swap-line"><span class="change-summary">기존 '+preview.changed[0].from+'장 → '+preview.changed[0].to+
+  '장 · 평균 '+deckStats(deck).average+'마나</span><b>카드를 누르면 바로 교체</b></div><div class="grid stop-options">'+
   ordered.map(({id})=>{
    const diff=changePreview(deck,[slot],[id])
-   return '<article>'+choose(id,'<small>교체 후 평균 '+deckStats(diff.next).average+'마나 · 보유 '+diff.changed[1].to+'장</small>')+
+   return '<article>'+choose(id,'<small>평균 '+deckStats(diff.next).average+'마나 · 보유 '+diff.changed[1].to+'장</small>')+
     changes(diff,true)+'</article>'
   }).join('')+'</div>'
 }
@@ -46,13 +45,14 @@ export function stockPreview(r){
  return '<h2>상점 카드 비교</h2><div class="change-summary">'+r.gold+'골드 · 덱 '+r.deck.length+'/36장 · 평균 '+deckStats(r.deck).average+
   '마나</div><div class="stop-options stock-grid">'+costOrder(stock).map(({id,index})=>{
    const price=economy.prices[index],left=r.gold-price,report=fit(r.deck,[id]),item=report.items[0]
-   if(sold.includes(id))return '<article class="sold">'+facts(id)+'<b>판매 완료</b></article>'
+   const face=cardTile(id,{compact:true})
+   if(sold.includes(id))return '<article class="sold">'+face+'<b>판매 완료</b>'+facts(id)+'</article>'
    const reasons=[left<0?-left+'골드 부족':'',report.over?'덱 가득 참':''].filter(Boolean)
-   return '<article><small>'+price+'골드 · '+card(id).cost+'마나</small>'+facts(id)+
+   return '<article>'+face+'<small>'+price+'골드</small> '+
     '<b class="'+(reasons.length?'pair-minus':'pair-plus')+'">'+(reasons.length?reasons.join(' · '):'구입 후 '+(left+purchaseRefund(r,price))+'골드')+'</b>'+
     '<p>보유 '+item.owned+'장'+(reasons.length?'':' · 평균 '+report.average+'마나')+'</p>'+
-    '<div class="stock-pairs"><b>덱 연계 '+report.connected+'종</b>'+item.deck.map(p=>facts(p.id)).join('')+'</div></article>'
-  }).join('')+'</div><p class="pair-note">각 카드를 한 장씩 따로 살 때의 변화예요. 이름을 눌러 효과를 확인하고, 닫은 뒤 상점에서 구입하세요.</p>'
+    '<details class="stock-pairs"><summary>효과 · 덱 연계 '+report.connected+'종</summary>'+cardFacts(id)+item.deck.map(p=>facts(p.id)).join('')+'</details></article>'
+  }).join('')+'</div>'
 }
 export function forgePreview(deck,slots,result){
  const diff=changePreview(deck,slots,[result])
