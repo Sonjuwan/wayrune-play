@@ -20,8 +20,9 @@ import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
 import {cardTile as tile,effectHtml,costOrder,cardNameplate,deckStats,deckList,manaCurve,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
-import {protectGameTouches,toggleLandscape,quickLandscape,landscapeControl,watchLandscape,watchFullscreen} from './battle-screen.mjs'
+import {protectGameTouches,guardOfflineOrientation,toggleLandscape,quickLandscape,landscapeControl,watchLandscape,watchFullscreen} from './battle-screen.mjs'
 protectGameTouches(document)
+guardOfflineOrientation()
 function credits(){
  show('<h2>전투 음악</h2>'+chapterSoundtrack.map((t,i)=>'<p><b>'+g.enemies[i].name+' · '+t.title+'</b><br>'+t.artist+' · <a href="'+t.source+'" target="_blank" rel="noopener">출처</a><br>'+(t.credit||'')+' '+(t.licenseUrl?'<a href="'+t.licenseUrl+'" target="_blank" rel="noopener">'+t.license+'</a>':t.license)+'</p>').join(''))
 }

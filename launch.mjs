@@ -1,11 +1,14 @@
-// The installed window owns the system insets. Its same-origin game document
+// The mobile window owns the system insets. Its same-origin game document
 // gets one coordinate space for CSS viewport units, hit tests and overlays.
-import {installedFullscreen,fullscreenElement,orientLandscape} from './install.mjs'
+import {installedFullscreen,fullscreenElement,orientLandscape,installation} from './install.mjs'
 
-function mountInstalledWindow(legacy){
+function mountLandscape(legacy){
  const surface=document.createElement('iframe')
  surface.title='웨이룬 어드벤처'
  surface.dataset.wrSurface=''
+ // The install prompt only fires in the top window. Keep it available
+ // to the menu even if the game document is still loading.
+ surface.wrInstaller=installation(window,()=>surface.contentWindow?.dispatchEvent(new surface.contentWindow.Event('wr-install-change')))
  surface.allowFullscreen=true
  surface.setAttribute('allow','autoplay; fullscreen')
  const dest=new URL(location.href)
@@ -21,7 +24,7 @@ function mountInstalledWindow(legacy){
  bounds.style.cssText='position:fixed;inset:0 auto auto 0;visibility:hidden;pointer-events:none;box-sizing:border-box;width:100vw;height:100vh;width:100lvw;height:100lvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
  document.documentElement.style.cssText='margin:0;overflow:hidden;background:#071c22'
  document.body.style.cssText='margin:0;padding:0;overflow:hidden;background:#071c22'
- surface.style.cssText='position:fixed;margin:0;padding:0;border:0;max-width:none;max-height:none;display:block'
+ surface.style.cssText='position:fixed;transform-origin:0 0;margin:0;padding:0;border:0;max-width:none;max-height:none;display:block'
  // Older installed WebAPKs may still open standalone while Chrome updates
  // their manifest. Request fullscreen at the first in-game tap in that case.
  if(legacy&&document.fullscreenEnabled){
@@ -35,7 +38,15 @@ function mountInstalledWindow(legacy){
   },{once:true})
  }
  document.body.replaceChildren(bounds,surface)
- let last=''
+ let last='',rotated
+ // Browser chrome consumes space outside fullscreen. Use the live viewport
+ // there, retaining the stable large viewport for installed fullscreen.
+ function sizeBounds(){
+  const stable=installedFullscreen()||!!fullscreenElement(window)
+  bounds.style.width=stable?'100lvw':'100dvw'
+  bounds.style.height=stable?'100lvh':'100dvh'
+ }
+ sizeBounds()
  function fit(){
   const rect=bounds.getBoundingClientRect()
   let width=Math.round(rect.width),height=Math.round(rect.height)
@@ -57,20 +68,32 @@ function mountInstalledWindow(legacy){
   const key=[width,height,left,top].join('/')
   if(last===key)return
   last=key
-  Object.assign(surface.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
+  // Rotate the whole browsing context, not the table or individual hit
+  // regions. The child gets real landscape CSS units, dialogs and input.
+  const turn=height>width
+  const changed=rotated!==undefined&&rotated!==turn
+  rotated=turn
+  surface.toggleAttribute('data-rotated',turn)
+  Object.assign(surface.style,{
+   left:left+'px',top:top+'px',width:(turn?height:width)+'px',height:(turn?width:height)+'px',
+   transform:turn?'translateX('+width+'px) rotate(90deg)':'none'
+  })
+  if(changed){
+   // Swapping width/height can leave the inner viewport identical.
+   const child=surface.contentWindow
+   child?.dispatchEvent(new child.Event('wr-surface-change'))
+  }
  }
  let pending=0
  function refresh(){
-  fit()
+  sizeBounds();fit()
   if(!pending)pending=requestAnimationFrame(()=>{pending=0;fit()})
  }
  function resume(){
   if(document.hidden)return
   refresh()
-  // Reacquire orientation only for an already fullscreen installation.
-  // Never force the player back into fullscreen after an explicit exit.
-  if((installedFullscreen()||fullscreenElement(window))&&matchMedia('(orientation: portrait)').matches)
-   orientLandscape(window)
+  // Reapply a lost lock on return without ever forcing fullscreen.
+  if(installedFullscreen()||fullscreenElement(window)||legacy)orientLandscape(window)
  }
  fit()
  // Turning a notched device over can swap equal insets without changing
@@ -83,16 +106,20 @@ function mountInstalledWindow(legacy){
  observer.observe(corner,{box:'border-box'})
  window.addEventListener('resize',refresh)
  window.visualViewport?.addEventListener('resize',refresh)
- screen.orientation?.addEventListener?.('change',refresh)
+ screen.orientation?.addEventListener?.('change',resume)
+ matchMedia('(orientation: portrait)').addEventListener('change',refresh)
  for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,refresh)
  window.addEventListener('pageshow',resume)
  document.addEventListener('visibilitychange',resume)
- // The embedded game intentionally delegates registration to its top window.
- try{navigator.serviceWorker?.register('./sw.js',{scope:'./'}).catch(()=>{})}catch{}
+ // Request a platform lock on initial launch as well. Browsers that
+ // require an explicit fullscreen gesture retain the rotated viewport.
+ if(!legacy&&!installedFullscreen())orientLandscape(window)
+ resume()
 }
 
 const legacy=matchMedia('(display-mode: standalone) and (pointer: coarse)').matches
-if(window===window.top&&(installedFullscreen()||legacy))mountInstalledWindow(legacy)
+const touch=matchMedia('(pointer: coarse)').matches||navigator.userAgentData?.mobile===true
+if(window===window.top&&(installedFullscreen()||legacy||touch))mountLandscape(legacy)
 else if(window.frameElement?.title==='웨이룬 어드벤처'&&
         !window.frameElement.hasAttribute('data-wr-surface')&&
         new URL(location.href).searchParams.has('wr-update')&&

@@ -1,4 +1,4 @@
-// Only the game's own installed shell controls fullscreen and navigation.
+// Only the game's own mobile shell controls fullscreen and navigation.
 // An unrelated iframe (including the mobile test harness) stays independent.
 export function displayWindow(win=window){
  const frame=win.frameElement
@@ -22,6 +22,10 @@ export async function orientLandscape(win){
 
 // Chrome only allows each install prompt once, in a user gesture.
 export function installation(win,changed){
+ if(displayWindow(win)!==win&&win.frameElement.wrInstaller){
+  win.addEventListener('wr-install-change',changed)
+  return win.frameElement.wrInstaller
+ }
  const display=win.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
  const launched=()=>display.matches||installedFullscreen(win)||win.navigator.standalone===true
  const hosted=!!win.document.querySelector('link[rel="manifest"]')&&win.isSecureContext

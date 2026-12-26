@@ -1026,6 +1026,11 @@ body.in-duel>.wr-settings-trigger:focus-visible{outline:2px solid #fff;outline-o
  .shop-service h2{font-size:16px}
 }
 
+/* The single-file edition runs without the web orientation surface. */
+dialog.wr-rotate-required{width:min(90vw,24rem);text-align:center;padding:1.5rem}
+dialog.wr-rotate-required::backdrop{background:#081820}
+dialog.wr-rotate-required h2{font-size:1.15rem;margin:0 0 1.25rem}
+
 [data-wr-faction]{--wr-metal:#9b8b78}
 [data-wr-faction=warrior]{--wr-metal:#a34b32}
 [data-wr-faction=mage]{--wr-metal:#60bce9}

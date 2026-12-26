@@ -137,7 +137,7 @@ export function protectGameTouches(doc){
  for(const type of ['blur','pagehide','resize'])win.addEventListener(type,interrupt)
  doc.addEventListener('freeze',interrupt)
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)interrupt()})
- watchFullscreen(interrupt,win)
+ watchSurface(interrupt,win)
  doc.addEventListener('scroll',()=>{tap=null;stopInspection()},{capture:true,passive:true})
  function protectText(e){
   const el=element(e.target)
@@ -174,6 +174,11 @@ export function watchFullscreen(sync,win=window){
  const events=['fullscreenchange','webkitfullscreenchange']
  for(const type of events)doc.addEventListener(type,sync)
  return ()=>{for(const type of events)doc.removeEventListener(type,sync)}
+}
+export function watchSurface(interrupt,win=window){
+ const stop=watchFullscreen(interrupt,win)
+ win.addEventListener('wr-surface-change',interrupt)
+ return ()=>{stop();win.removeEventListener('wr-surface-change',interrupt)}
 }
 export function watchLandscape(sync,win=window){
  const owner=displayWindow(win)
@@ -231,4 +236,28 @@ async function applyScreen(win,quick){
   return '전체화면을 종료했어요.'
  }
  return locked?'가로 전체화면으로 전환했어요.':'자동 회전이 제한돼요. 기기를 가로로 돌려 주세요.'
+}
+
+// A standalone HTML export has no web shell or same-origin frame. Keep
+// its game inert until the display is wide, without rebuilding the run.
+export function guardOfflineOrientation(){
+ if(window!==window.top||document.querySelector('link[rel="manifest"]')||
+   !(matchMedia('(pointer: coarse)').matches||navigator.userAgentData?.mobile))return
+ const portrait=matchMedia('(orientation: portrait)')
+ const panel=document.createElement('dialog')
+ panel.className='wr-rotate-required'
+ panel.setAttribute('aria-labelledby','wr-rotate-title')
+ panel.innerHTML='<h2 id="wr-rotate-title">기기를 가로로 돌려 주세요</h2><button type="button" class="gold">가로 전체화면</button>'
+ document.body.append(panel)
+ panel.addEventListener('cancel',e=>e.preventDefault())
+ panel.querySelector('button').addEventListener('click',()=>quickLandscape())
+ const sync=()=>{
+  if(portrait.matches&&!panel.open)panel.showModal()
+  if(!portrait.matches&&panel.open)panel.close()
+ }
+ portrait.addEventListener('change',sync)
+ window.addEventListener('pageshow',sync)
+ document.addEventListener('visibilitychange',sync)
+ sync()
+ orientLandscape(window)
 }
