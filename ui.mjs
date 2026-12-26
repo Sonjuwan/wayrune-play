@@ -12,7 +12,7 @@ import {compareRewards} from './reward-fit.mjs'
 import {outpostEnding} from './encounter-view.mjs'
 import {economy,visitStop,buyCard,marketQuotes,buyGoods,removeAtShop,leaveShop,validJourney} from './journey.mjs'
 import {journeyMap,roomDetails,stageOverview,routeStatus,journeyRecord,trailRecord} from './journey-view.mjs'
-import {installation,guide,gameURL,installedFullscreen} from './install.mjs'
+import {installation,guide,gameURL,installedFullscreen,displayWindow,fullscreenElement} from './install.mjs'
 import {mainMenu,classMenu,updates,icon,ended,version} from './menu.mjs'
 import {buildParam,checkpoint,SaveConflict,compareVersions,resumeParam} from './update.mjs'
 import {bindUpdatePanel,updateControls} from './update-panel.mjs'
@@ -20,7 +20,7 @@ import {exportRun,readTransfer} from './save-transfer.mjs'
 import {displayCardName,speeds,nextSpeed} from './display.mjs'
 import {cardTile as tile,effectHtml,costOrder,cardNameplate,deckStats,deckList,manaCurve,rewardCard,rewardPackName} from './cards-view.mjs'
 import {chapterSoundtrack,scoreFor} from './chapter-music.mjs'
-import {protectGameTouches,toggleLandscape,quickLandscape,landscapeControl} from './battle-screen.mjs'
+import {protectGameTouches,toggleLandscape,quickLandscape,landscapeControl,watchLandscape,watchFullscreen} from './battle-screen.mjs'
 protectGameTouches(document)
 function credits(){
  show('<h2>전투 음악</h2>'+chapterSoundtrack.map((t,i)=>'<p><b>'+g.enemies[i].name+' · '+t.title+'</b><br>'+t.artist+' · <a href="'+t.source+'" target="_blank" rel="noopener">출처</a><br>'+(t.credit||'')+' '+(t.licenseUrl?'<a href="'+t.licenseUrl+'" target="_blank" rel="noopener">'+t.license+'</a>':t.license)+'</p>').join(''))
@@ -66,8 +66,8 @@ let releaseReader
 function clearReader(){releaseReader?.();releaseReader=null}
 let r=null,actions=[],selected=[],group=-1,toast,storage=true
 let screen='home',unreadable=false,lastStored=null,conflict=false
-let clockStart=null,clockOwner=null
-function updateClock(active=screen==='run'&&!document.hidden){
+let clockStart=null,clockOwner=null,suspended=false
+function updateClock(active=screen==='run'&&!document.hidden&&!suspended){
  const now=performance.now()
  if(clockStart!==null)clockOwner.playMs+=Math.max(0,now-clockStart)
  clockOwner=r
@@ -176,19 +176,22 @@ function screenToggle(){
 }
 function syncScreenIcon(){
  const b=app.querySelector('.screen-toggle')
- if(b)b.innerHTML=screenIcon()
+ if(b){
+  b.classList.toggle('installed-landscape',installedFullscreen())
+  b.innerHTML=screenIcon()
+ }
 }
-window.matchMedia('(orientation: portrait)').addEventListener('change',syncScreenIcon)
-document.addEventListener('fullscreenchange',()=>{
- if(!document.fullscreenElement&&!installedFullscreen()){try{window.screen.orientation.unlock()}catch{}}
- syncScreenIcon()
+watchLandscape(syncScreenIcon)
+watchFullscreen(()=>{
+ const owner=displayWindow()
+ if(!fullscreenElement(owner)&&!installedFullscreen())try{owner.screen.orientation.unlock()}catch{}
 })
 const installer=installation(window,refreshInstall)
 function openUpdates(){
  const hosted=!!document.querySelector('link[rel="manifest"]')&&/^https?:$/.test(location.protocol)
  actions.length=modalStart
  show(updates(updateControls(hosted,!!r,screen==='home')),'patches update-sheet')
- bindUpdatePanel({modal,hosted,resume:()=>screen==='run',navigate:url=>location.replace(url),
+ bindUpdatePanel({modal,hosted,resume:()=>screen==='run',navigate:url=>displayWindow().location.replace(url),
   save(){
    if(unreadable)throw Error('진행 기록을 읽을 수 없어요. 현재 게임에서 저장을 다시 시도해 주세요.')
    if(r){const raw=g.save(r);checkpoint(localStorage,key,lastStored,raw);lastStored=raw}
@@ -555,18 +558,33 @@ function render(){
  refreshInstall()
 }
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&screen==='picker'&&!modal.open&&!document.fullscreenElement)go('home')
+ if(e.key==='Escape'&&screen==='picker'&&!modal.open&&!fullscreenElement(displayWindow()))go('home')
 })
-document.addEventListener('visibilitychange',()=>{
+function suspend(){
+ if(suspended)return
+ suspended=true
  if(r?.stageMap===1&&screen==='run')store()
-})
-window.addEventListener('pagehide',()=>{
- if(r?.stageMap===1&&screen==='run'){
-  store()
-  updateClock(false)
- }
-})
-window.addEventListener('pageshow',()=>updateClock())
+}
+function refreshHome(){
+ // Another window may have played while this menu was in the background.
+ // Never replace an active adventure, an open dialog or an unsaved run.
+ if(screen!=='home'||modal.open||!storage||document.hidden)return
+ try{if(localStorage.getItem(key)===lastStored)return}catch{return}
+ loadRun()
+ render()
+}
+function resume(){
+ if(document.hidden)return
+ suspended=false
+ updateClock()
+ refreshHome()
+}
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
+document.addEventListener('freeze',suspend)
+document.addEventListener('resume',resume)
+window.addEventListener('pagehide',suspend)
+window.addEventListener('pageshow',resume)
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null)refreshHome()})
 const entry=new URL(location.href),requested=entry.searchParams.get(buildParam)
 const importRequested=entry.searchParams.get('wr-import')==='1'
 const fileRequested=entry.searchParams.get('wr-file')==='1'

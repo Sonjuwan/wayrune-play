@@ -1,7 +1,26 @@
-// Chrome only allows each install prompt once, in a user gesture.
-export function installedFullscreen(win=window){
- return !win.document.fullscreenElement&&win.matchMedia('(display-mode: fullscreen)').matches
+// Only the game's own installed shell controls fullscreen and navigation.
+// An unrelated iframe (including the mobile test harness) stays independent.
+export function displayWindow(win=window){
+ const frame=win.frameElement
+ if(frame?.hasAttribute('data-wr-surface')&&frame.ownerDocument.defaultView===win.parent)return win.parent
+ return win
 }
+export function fullscreenElement(win){
+ const doc=win.document
+ return doc.fullscreenElement||doc.webkitFullscreenElement
+}
+export function installedFullscreen(win=window){
+ const owner=displayWindow(win)
+ return !fullscreenElement(owner)&&owner.matchMedia('(display-mode: fullscreen)').matches
+}
+export async function orientLandscape(win){
+ try{
+  await win.screen.orientation.lock('landscape')
+  return true
+ }catch{return false}
+}
+
+// Chrome only allows each install prompt once, in a user gesture.
 export function installation(win,changed){
  const display=win.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
  const launched=()=>display.matches||installedFullscreen(win)||win.navigator.standalone===true

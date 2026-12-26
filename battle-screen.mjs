@@ -1,4 +1,4 @@
-import {installedFullscreen} from './install.mjs'
+import {installedFullscreen,displayWindow,fullscreenElement,orientLandscape} from './install.mjs'
 // The engine counts individual player turns. Adventure records a turn per pair.
 export const adventureTurn=turn=>Math.ceil(turn/2)
 
@@ -117,8 +117,13 @@ export function protectGameTouches(doc){
    if(handPan?.id===e.pointerId)handPan=null
   },true)
  win.addEventListener('keydown',()=>{root.dataset.wrInput='keyboard';stopInspection()},true)
- for(const type of ['blur','pagehide','resize'])win.addEventListener(type,stopInspection)
- doc.addEventListener('visibilitychange',()=>{if(doc.hidden)stopInspection()})
+ function interrupt(){
+  tap=null;handPan=null;claimedPointer=null;stopInspection()
+ }
+ for(const type of ['blur','pagehide','resize'])win.addEventListener(type,interrupt)
+ doc.addEventListener('freeze',interrupt)
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)interrupt()})
+ watchFullscreen(interrupt,win)
  doc.addEventListener('scroll',()=>{tap=null;stopInspection()},{capture:true,passive:true})
  function protectText(e){
   const el=element(e.target)
@@ -149,37 +154,67 @@ export function protectGameTouches(doc){
  },{capture:true,passive:false})
 }
 
-// A browser can rotate back to portrait without leaving fullscreen.
-// Retrying landscape there must not accidentally exit the game surface.
+// The installation owns the system UI. The game viewport owns the layout.
+export function watchFullscreen(sync,win=window){
+ const doc=displayWindow(win).document
+ const events=['fullscreenchange','webkitfullscreenchange']
+ for(const type of events)doc.addEventListener(type,sync)
+ return ()=>{for(const type of events)doc.removeEventListener(type,sync)}
+}
+export function watchLandscape(sync,win=window){
+ const owner=displayWindow(win)
+ const stop=watchFullscreen(sync,win)
+ const sources=[
+  [win.matchMedia('(orientation: portrait)'),'change'],
+  [owner.matchMedia('(display-mode: fullscreen)'),'change'],
+  [win,'pageshow'],[win.document,'visibilitychange']
+ ]
+ for(const [target,type] of sources)target.addEventListener(type,sync)
+ return ()=>{
+  stop()
+  for(const [target,type] of sources)target.removeEventListener(type,sync)
+ }
+}
+// A portrait retry must never exit an already fullscreen game.
 export function landscapeControl(win=window){
  const portrait=win.matchMedia('(orientation: portrait)').matches
- const exit=!!win.document.fullscreenElement&&!portrait
+ const exit=!!fullscreenElement(displayWindow(win))&&!portrait
  return {exit,label:exit?'전체 화면 종료':'가로 전체화면'}
 }
-export async function quickLandscape(win=window){
- if(installedFullscreen(win)||win.document.fullscreenElement&&!landscapeControl(win).exit){
-  try{await win.screen.orientation.lock('landscape');return '가로 전체화면으로 전환했어요.'}
-  catch{return '자동 회전이 제한돼요. 기기를 가로로 돌려 주세요.'}
- }
- return toggleLandscape(win)
+export function quickLandscape(win=window){
+ return changeScreen(win,true)
 }
-
-// Keep the orientation lock across game screens. Native fullscreen exit releases it.
-export async function toggleLandscape(win=window){
- if(installedFullscreen(win))return '가로 전체화면으로 실행 중이에요.'
- const doc=win.document,orientation=win.screen.orientation
- if(doc.fullscreenElement){
-  try{await doc.exitFullscreen();return '전체화면을 종료했어요.'}
-  catch{return '기기에서 전체화면을 종료해 주세요.'}
+export function toggleLandscape(win=window){
+ return changeScreen(win,false)
+}
+let changing
+function changeScreen(win,quick){
+ if(!changing)changing=applyScreen(win,quick).finally(()=>{changing=null})
+ return changing
+}
+async function applyScreen(win,quick){
+ const owner=displayWindow(win),doc=owner.document
+ const native=installedFullscreen(win),active=fullscreenElement(owner)
+ if(native&&!quick)return '가로 전체화면으로 실행 중이에요.'
+ if(active&&(!quick||landscapeControl(win).exit)){
+  try{
+   await (doc.exitFullscreen||doc.webkitExitFullscreen).call(doc)
+   return '전체화면을 종료했어요.'
+  }catch{return '기기에서 전체화면을 종료해 주세요.'}
  }
- const installed=win.matchMedia('(display-mode: standalone)').matches||win.navigator.standalone
- try{
-  if(doc.fullscreenEnabled)await doc.documentElement.requestFullscreen()
-  else if(!installed)return '전체화면을 지원하지 않아요. 기기를 가로로 돌려 주세요.'
- }catch{if(!installed)return '전체화면을 열 수 없어요. 기기를 가로로 돌려 주세요.'}
- try{
-  await orientation.lock('landscape')
-  if(!doc.fullscreenElement&&!installed){orientation.unlock();return '전체화면을 종료했어요.'}
-  return '가로 전체화면으로 전환했어요.'
- }catch{return '자동 회전이 제한돼요. 기기를 가로로 돌려 주세요.'}
+ const installed=owner.matchMedia('(display-mode: standalone)').matches||owner.navigator.standalone
+ if(!active&&!native){
+  try{
+   const el=doc.documentElement
+   if(doc.fullscreenEnabled)await el.requestFullscreen({navigationUI:'hide'})
+   else if(doc.webkitFullscreenEnabled)await el.webkitRequestFullscreen()
+   else if(!installed)return '전체화면을 지원하지 않아요. 기기를 가로로 돌려 주세요.'
+  }catch{if(!installed)return '전체화면을 열 수 없어요. 기기를 가로로 돌려 주세요.'}
+ }
+ const locked=await orientLandscape(owner)
+ if(!fullscreenElement(owner)&&!installedFullscreen(win)&&!installed){
+  if(locked)try{owner.screen.orientation.unlock()}catch{}
+  return '전체화면을 종료했어요.'
+ }
+ return locked?'가로 전체화면으로 전환했어요.':'자동 회전이 제한돼요. 기기를 가로로 돌려 주세요.'
 }
