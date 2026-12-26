@@ -53,18 +53,28 @@ const observations={
 }
 export function sightings(view,id,catalog){
  const prefix='wr_foe_'+id.toLowerCase()+'_'
- const known=Object.values(catalog).filter(c=>c.id.startsWith(prefix))
+ // History stores public messages, not ids. Never infer an ambiguous name
+ // from the opponent's class, hand, secret slots or remaining deck.
+ const byName=new Map()
+ for(const c of Object.values(catalog)){
+  const key=(c.kind==='secret'?'reveal:':'play:')+c.name
+  byName.set(key,byName.has(key)?null:c)
+ }
  const seen=new Map(),effects=[],recent=[]
  for(const {player,message,turn} of view.history){
   if(player!==1)continue
-  const card=known.find(c=>message===c.name+' 사용'||message.startsWith(c.name+' 사용 ('))
-  if(card){
+  const play=/^(.+) 사용(?: \((.+)\))?$/.exec(message)
+  const reveal=/^비밀 발동: (.+)$/.exec(message)
+  const card=reveal?byName.get('reveal:'+reveal[1]):play?byName.get('play:'+play[1]):null
+  if(card?.id.startsWith(prefix)){
    const count=(seen.get(card.id)?.count??0)+1
    seen.set(card.id,{id:card.id,name:displayCardName(card),text:card.description,cost:card.cost,attack:card.attack,
     health:card.health,count,turn,observation:observations[card.id.slice(7)]})
   }
   if(/^효과 (발동|불발) · /.test(message))effects.push({turn,message})
-  if(/ 사용($| \()|^비밀 설치$|^비밀 발동: |^영웅 능력/.test(message))recent.push({turn,message})
+  if(play||reveal||message==='비밀 설치'||message.startsWith('영웅 능력')){
+   recent.push(card?{turn,message,cardId:card.id,choice:play?.[2],revealed:!!reveal}:{turn,message})
+  }
  }
  return {cards:[...seen.values()].sort((a,b)=>b.turn-a.turn),effects:effects.slice(-3).reverse(),recent:recent.slice(-6).reverse()}
 }
