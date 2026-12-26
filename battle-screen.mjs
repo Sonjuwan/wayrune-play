@@ -73,13 +73,27 @@ export function protectGameTouches(doc){
  const control=editable+',button,summary,label,[role="button"],[role="link"],[tabindex]:not([tabindex="-1"])'
  const element=target=>target?.closest?target:target?.parentElement
  const touchInput=e=>e.pointerType==='touch'||e.pointerType==='pen'
- let tap=null,handPan=null
+ let tap=null,handPan=null,foldPointer=null
  win.addEventListener('pointerdown',e=>{
   handPan=null
   if(!e.isPrimary&&inspection)claimedPointer=inspection.id
   stopInspection()
   root.dataset.wrInput=touchInput(e)?'touch':'mouse'
-  if(e.isPrimary)claimedPointer=null
+  if(e.isPrimary){
+   claimedPointer=null
+   foldPointer=e.pointerType==='touch'&&element(e.target)?.closest('#root .classic-table .folded-hand')?e.pointerId:null
+  }
+ },true)
+ // The hand toggles on touch pointerup. Its layout changes before the browser
+ // emits click, which can land on the exposed arena even hundreds of ms later.
+ // Keep only this contact until its click or the next primary press. Older
+ // browsers can send a MouseEvent with no pointer id for the same touch.
+ win.addEventListener('click',e=>{
+  if(foldPointer===null||!e.detail)return
+  if(e.pointerType&&(e.pointerType!=='touch'||e.pointerId!==foldPointer))return
+  foldPointer=null
+  e.preventDefault()
+  e.stopImmediatePropagation()
  },true)
  win.addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&!inspection)root.dataset.wrInput='mouse'
