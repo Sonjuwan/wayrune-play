@@ -1,9 +1,10 @@
+import {releasePolicy as limits} from './release-policy.mjs'
 // D205. Offer selection and pricing are supplied by the market policy.
 // Never accept an amount or an item ID from a button as the purchase price.
 import {book} from './item-book.mjs'
 import {storeItem,offer} from './item-state.mjs'
 
-export const marketPolicy=Object.freeze({relics:2,potions:3,relicPrice:55,potionPrice:15})
+export const marketPolicy=limits.market
 const relics=Object.keys(book).filter(id=>id.startsWith('R'))
 const potions=Object.keys(book).filter(id=>id.startsWith('P'))
 

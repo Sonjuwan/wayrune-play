@@ -1,3 +1,4 @@
+import {releasePolicy as limits} from './release-policy.mjs'
 import {purchaseRefund} from './item-state.mjs'
 import {card} from './game.mjs'
 import {economy} from './journey.mjs'
@@ -42,7 +43,7 @@ export function swapPreview(deck,slot,ids,choose){
 }
 export function stockPreview(r){
  const {stock,sold}=r.shop
- return '<h2>상점 카드 비교</h2><div class="change-summary">'+r.gold+'골드 · 덱 '+r.deck.length+'/36장 · 평균 '+deckStats(r.deck).average+
+ return '<h2>상점 카드 비교</h2><div class="change-summary">'+r.gold+'골드 · 덱 '+r.deck.length+(limits.maxDeck===null?'':'/'+limits.maxDeck)+'장 · 평균 '+deckStats(r.deck).average+
   '마나</div><div class="stop-options stock-grid">'+costOrder(stock).map(({id,index})=>{
    const price=economy.prices[index],left=r.gold-price,report=fit(r.deck,[id]),item=report.items[0]
    const face=cardTile(id,{compact:true})

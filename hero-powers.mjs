@@ -11,7 +11,7 @@ export const HERO_TOKENS               = [
   token('__magic_totem','마력 토템',0,2,{tribe:'totem',description:'주문 공격력 +1',spellDamage:1})
 ];
                                           
-export function getHeroPower(player                                                                                                                )           {
+function printedPower(player                                                                                                                )           {
   if(player.heroForm==='jaraxxus')return {name:'지옥불 소환',cost:2,effects:[{kind:'summon',cardId:'jaraxxus_infernal',count:1}]};
   return player.shadowformLevel ? {name:player.shadowformLevel===1?'정신의 쐐기':'정신 분쇄',cost:2,targetRule:player.shadowformT1100?'enemyMinion':'anyCharacter',effects:[{kind:'damage',target:'chosen',amount:player.shadowformLevel+1}]} : player.customPower??HERO_POWERS[player.heroClass];
 }
@@ -27,3 +27,5 @@ export const HERO_POWERS                               = {
   mage:{name:'불꽃 탄환',cost:2,targetRule:'anyCharacter',effects:[{kind:'damage',target:'chosen',amount:1}]},
   priest:{name:'빛의 회복',cost:2,targetRule:'anyCharacter',effects:[{kind:'heal',target:'chosen',amount:2}]}
 };
+
+export function getHeroPower(player){const p=printedPower(player),n=player.wrRebates?.power;return n&&p?{...p,cost:Math.max(0,p.cost-n)}:p}

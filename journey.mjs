@@ -1,15 +1,16 @@
+import {collection,stage,enemies} from './release-cards.mjs'
+import {economy,releasePolicy as limits} from './release-policy.mjs'
 import {marketOffers,validReceipts,itemQuote,buyItem} from './market.mjs'
 import {supplyAt,supplyDelta,validSupplyChange} from './supply.mjs'
 import {purchased,removedSlots,validFirstRefund} from './item-state.mjs'
 import {forgeResults} from './forge.mjs'
-import {byId,cards,random} from './offers.mjs'
+import {byId,random} from './offers.mjs'
 import {regionChart,topologyKey} from './route-map.mjs'
 import {generateStage} from './stage-map.mjs'
 import {branchingStage,openingRoads} from './branching-stage.mjs'
 export {regionChart}
-import {enemies} from './data.mjs'
 
-export const economy={start:35,supply:16,remove:30,prices:[30,45,60],victory:{일반:20,정예:34,보스:40}}
+export {economy}
 const combat=id=>enemies.find(e=>e.id===id)
 const number=n=>String(n).padStart(2,'0')
 const regionOf=step=>Math.ceil(step/4)
@@ -120,7 +121,7 @@ export function visitStop(r,id,choice){
  if(node.type==='shop'){
   const rand=random((r.seed^Math.imul((r.stageMap===1?node.rank+1:parseInt(id.split('-')[1])),0x85ebca6b))>>>0)
   const stock=economy.prices.map((_,i)=>{
-   const pool=cards.filter(c=>c.tier===i+1&&(c.hero===r.hero||i!==0&&c.hero==='neutral'))
+   const pool=collection.stock(r.hero,i+1)
    return pool[Math.floor(rand()*pool.length)].id
   })
   r.shop={stock,sold:[],removed:false};r.page='shop'
@@ -158,13 +159,13 @@ export function buyCard(r,id){
  if(r.page!=='shop')throw Error('상점에서 구입할 수 있어요.')
  const index=r.shop.stock.indexOf(id),price=economy.prices[index]
  if(index<0||r.shop.sold.includes(id))throw Error('구입할 수 없는 카드예요.')
- if(r.gold<price||r.deck.length>=36)throw Error('골드 또는 덱 빈자리를 확인하세요.')
+ if(r.gold<price||r.deck.length>=limits.maxDeck)throw Error('골드 또는 덱 빈자리를 확인하세요.')
  const refund=purchased(r,price)??0
  recordChoice(r,[id],[],price-refund)
  r.gold-=price;r.deck.push(id);r.shop.sold.push(id);r.protect=0
 }
 export function removeAtShop(r,index){
- if(r.page!=='shop'||r.shop.removed||r.gold<economy.remove||r.deck.length<=12||
+ if(r.page!=='shop'||r.shop.removed||r.gold<economy.remove||r.deck.length<=limits.minDeck||
     !Number.isInteger(index)||index<0||index>=r.deck.length)throw Error('이 카드를 제거할 수 없어요.')
  recordChoice(r,[],[r.deck[index]],economy.remove)
  removedSlots(r,[index])
@@ -185,7 +186,9 @@ export function validJourney(r){
  const atlas=staged?chartFor(r):[1,2,3].flatMap(i=>chartIn(r,i))
  const rooms=new Map(atlas.map(n=>[n.id,n]))
  if(new Set(r.trail).size!==r.trail.length||r.trail.some(id=>!rooms.has(id)))return false
- if(r.encounterEdition!==undefined&&(!staged||r.encounterEdition!==1))return false
+ if(stage){
+  if(!staged||r.roadEdition!==2||r.encounterEdition!==2)return false
+ }else if(r.encounterEdition!==undefined&&(!staged||r.encounterEdition!==1))return false
  if(r.supplyEdition!==undefined&&(!staged||r.supplyEdition!==1))return false
  if(r.marketEdition!==undefined&&(!staged||r.marketEdition!==1))return false
  if(!validChanges(r,rooms)||!validReceipts(r,rooms,marketOffers))return false

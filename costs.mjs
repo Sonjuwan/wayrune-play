@@ -57,5 +57,8 @@ export function currentCost(card     ,catalog        ,owner         ,boards     
     cost=amount<0?Math.max(Math.min(cost,r.minimum??0),cost+amount):cost+amount;
   }
   if(card.kind==='spell'&&context.halfNextSpell)cost=Math.ceil(cost/2);
-  return Math.max(0,cost);
+  if(context.wrRebates){
+ if(kind==='spell')cost-=context.wrRebates.spell;
+ if(card.cost>=5)cost-=context.wrRebates.large;
+} return Math.max(0,cost);
 }

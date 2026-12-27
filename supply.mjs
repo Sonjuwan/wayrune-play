@@ -1,5 +1,7 @@
+import {collection} from './release-cards.mjs'
+import {releasePolicy as limits} from './release-policy.mjs'
 // D202. Keep the order stable. A save only needs its seed, route and deck changes.
-import {byId,cards,random} from './offers.mjs'
+import {byId,random} from './offers.mjs'
 
 function tale(sign,title,opening,gold,special){
  return {sign,title,opening,choices:{gold,...special}}
@@ -84,15 +86,15 @@ export function supplyAt(r,chart,id){
  }
  return null
 }
-const pool=(r,tier)=>cards.filter(c=>c.tier===tier&&(c.hero==='neutral'||c.hero===r.hero))
+const pool=(r,tier)=>collection.pool(r.hero,tier)
 export function exchanges(r,event,id){
  if(!event?.story.choices.swap||!byId.has(id))return []
  const options=pool(r,byId.get(id).tier).filter(c=>c.id!==id)
  return shuffled(options,random(event.seed^0xf92673b1)).slice(0,3).map(c=>c.id)
 }
 export function unavailable(r,kind){
- if(kind==='gift'&&r.deck.length>=36)return '덱이 가득 찼어요 (36장)'
- if(kind==='remove'&&r.deck.length<=12)return '최소 12장이 필요해요'
+ if(kind==='gift'&&r.deck.length>=limits.maxDeck)return '덱이 가득 찼어요 (36장)'
+ if(kind==='remove'&&r.deck.length<=limits.minDeck)return '최소 12장이 필요해요'
  if((kind==='swap'||kind==='remove')&&r.deck.length<=r.protect)return '모든 카드가 보호 중이에요'
  return ''
 }

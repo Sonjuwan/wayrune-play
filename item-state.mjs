@@ -1,5 +1,5 @@
 import {book} from './item-book.mjs'
-import {enemies} from './data.mjs'
+import {enemies} from './release-cards.mjs'
 import {newRelicStage,stageBattles,relicProgress,equipRelic,evolveRelic} from './relic-growth.mjs'
 import {potionSlots} from './inventory.mjs'
 

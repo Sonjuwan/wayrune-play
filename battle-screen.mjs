@@ -73,7 +73,7 @@ export function protectGameTouches(doc){
  const control=editable+',button,summary,label,[role="button"],[role="link"],[tabindex]:not([tabindex="-1"])'
  const element=target=>target?.closest?target:target?.parentElement
  const touchInput=e=>e.pointerType==='touch'||e.pointerType==='pen'
- let tap=null,handPan=null,foldPointer=null
+ let tap=null,handPan=null,foldPointer=null,inspected=null
  win.addEventListener('pointerdown',e=>{
   handPan=null
   if(!e.isPrimary&&inspection)claimedPointer=inspection.id
@@ -81,6 +81,7 @@ export function protectGameTouches(doc){
   root.dataset.wrInput=touchInput(e)?'touch':'mouse'
   if(e.isPrimary){
    claimedPointer=null
+   inspected=null
    foldPointer=e.pointerType==='touch'&&element(e.target)?.closest('#root .classic-table .folded-hand')?e.pointerId:null
   }
  },true)
@@ -89,6 +90,15 @@ export function protectGameTouches(doc){
  // Keep only this contact until its click or the next primary press. Older
  // browsers can send a MouseEvent with no pointer id for the same touch.
  win.addEventListener('click',e=>{
+  // A delayed compatibility click can arrive after the preview's 300ms
+  // guard expires. Only consume the same contact on the inspected unit.
+  if(inspected&&e.detail&&inspected.source.contains(e.target)&&
+     (!e.pointerType||touchInput(e)&&e.pointerId===inspected.id)){
+   inspected=null
+   e.preventDefault()
+   e.stopImmediatePropagation()
+   return
+  }
   if(foldPointer===null||!e.detail)return
   if(e.pointerType&&(e.pointerType!=='touch'||e.pointerId!==foldPointer))return
   foldPointer=null
@@ -125,14 +135,18 @@ export function protectGameTouches(doc){
   win.addEventListener(type,e=>{
    if(inspection?.id===e.pointerId){
     if(type==='pointerup'&&!inspectionClaimed(e.pointerId)&&inspection.source.matches('.battle-minion')
-     &&Math.hypot(e.clientX-inspection.x,e.clientY-inspection.y)<8)minionTaps.add(e)
+     &&Math.hypot(e.clientX-inspection.x,e.clientY-inspection.y)<8){
+     minionTaps.add(e)
+     if(touchInput(e)&&!inspection.source.matches('.is-targeted'))
+      inspected={source:inspection.source,id:e.pointerId}
+    }
     stopInspection()
    }
    if(handPan?.id===e.pointerId)handPan=null
   },true)
  win.addEventListener('keydown',()=>{root.dataset.wrInput='keyboard';stopInspection()},true)
  function interrupt(){
-  tap=null;handPan=null;claimedPointer=null;stopInspection()
+  tap=null;handPan=null;claimedPointer=null;inspected=null;stopInspection()
  }
  for(const type of ['blur','pagehide','resize'])win.addEventListener(type,interrupt)
  doc.addEventListener('freeze',interrupt)

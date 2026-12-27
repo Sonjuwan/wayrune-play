@@ -1,3 +1,4 @@
+import {collection} from './release-cards.mjs'
 // Reconstruct the multiset after each recorded decision, never a shuffle or a drawn hand.
 import {chartFor,enemies} from './game.mjs'
 import {rules} from './offers.mjs'
@@ -8,8 +9,8 @@ import {pairRows} from './stop-view.mjs'
 
 const enemy=id=>enemies.find(e=>e.id===id)
 const title=(node,x)=>node.type==='supply'?(x.added.length?(x.removed.length?'보급소 교환':'보급소 획득'):'보급소 제거'):
- node.type==='shop'?(x.added.length?'상점 구입':'상점 제거'):
- node.type==='camp'?(x.added.length?(x.removed.length===2?'정비소 합성':'정비소 교체'):'정비소 제거'):enemy(node.encounter).name+(x.added.length?' 보상':' · 건너뜀')
+ node.type==='shop'?(x.removed.length===2?'상점 합성':x.added.length?'상점 구입':'상점 제거'):
+ node.type==='camp'?(x.added.length?(x.removed.length===2?'정비소 합성':'정비소 교체'):'정비소 제거'):enemy(node.encounter).name+(x.added.length?' 보상':x.removed.length?' · 보상 대신 제거':' · 건너뜀')
 const same=(a,b)=>[...a].sort().join('|')===[...b].sort().join('|')
 export function historyOf(r){
  if(r.stageMap!==1||!rules.starters[r.hero])return null
@@ -32,7 +33,7 @@ export function historyOf(r){
    deck.splice(at,1)
   }
   deck.push(...x.added)
-  if(deck.length<12||deck.length>36)return null
+  if(!collection.validSize(deck.length))return null
   const node=atlas.get(r.trail[x.visit-1])
   if(!node)return null
   frames.push({title:x.visit+'번째 방문 · '+title(node,x),deck,...compareDeck(before,deck),

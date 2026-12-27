@@ -2,7 +2,8 @@ import {drink} from './item-potions.mjs'
 import {echoes} from './item-targets.mjs'
 
 // The engine clones the whole battle before invoking these events. Every
-// relic marks its own activation before resolving any nested effect.
+// single-use relic marks its activation before resolving any nested effect.
+// Only the active edition can supply a passive list. Saved flags never authorize repeats.
 const by=(row,key)=>row.find(m=>m.instanceId===key)
 const neighbor=(row,m)=>{const i=row.indexOf(m);return i<0?[]:[row[i-1],row[i+1]].filter(Boolean)}
 const most=(row,score)=>row.reduce((a,x)=>!a||score(x)>score(a)?x:a,null)
@@ -15,15 +16,19 @@ const keyword=(m,k)=>{if(!m.keywords.includes(k))m.keywords.push(k)}
 const taunt=m=>keyword(m,'taunt')
 const shield=m=>keyword(m,'divineShield')
 const reserve=(p,n,t)=>(p.reservedCosts??=[]).push({cardKind:'minion',amount:-n,from:t,until:t})
-function once(s,i,apply){
+function trigger(s,i,apply,passives){
  const g=s.gear,n=g.values[i]
- if(!n||g.spent[i]||s.phase!=='playing')return
- g.spent[i]=s.turn;g.log.push(i)
+ if(!n||s.phase!=='playing')return
+ if(!passives?.includes(i)){
+  if(g.spent[i])return
+  g.spent[i]=s.turn
+ }
+ g.log.push(i)
  apply(n)
 }
 function context(s,api){
  const [p,q]=s.players,g=s.gear
- const fire=(id,f)=>once(s,id,f)
+ const fire=(id,f)=>trigger(s,id,f,api.passives)
  const def=m=>s.catalog[m.cardId]
  const hand=kind=>p.hand.filter(c=>def(c).kind===kind)
  const beast=m=>def(m).tribe==='beast'
@@ -58,13 +63,18 @@ function context(s,api){
 
 export function itemRules(api){
  const ctx=s=>context(s,api),has=api.hasKeyword
+ // D267. Only the edition supplying the new passive table can interpret
+ // a list of crafted instances. Never infer identity from a card name.
+ const repeat=!!api.passives?.length
+ const forged=(s,c)=>repeat&&Array.isArray(s.forgedIds)?s.forgedIds.includes(c.instanceId):c.instanceId===s.forgedId
  function summoned(s,m){
   const {p,g,beast,fire,def}=ctx(s)
   if(beast(m))fire(4,n=>m.attack+=n)
   if(has(m,'taunt'))fire(5,n=>hp(m,n))
   if(g.power!=null)fire(39,n=>{hp(m,n);shield(m)})
   if(p.board[0]===m)fire(44,n=>{hp(m,n);taunt(m)})
-  if(g.echoing)fire(104,n=>m.attack+=n)
+  // Each deathrattle opens its own window, even within the same action.
+  if(g.echoing)fire(104,n=>{m.attack+=n;if(repeat)delete g.echoing})
   if(beast(m)){
    const other=p.board.filter(x=>x!==m&&beast(x))
    const a=other.find(x=>def(x).name!==def(m).name)
@@ -87,7 +97,7 @@ export function itemRules(api){
   if(p.lockedMana&&d.cost===1)fire(95,n=>{m.attack+=n;rush(m)})
   if(g.dead.some(id=>s.catalog[id].name===d.name))fire(102,n=>hp(m,n))
   if(g.nextUnit){hp(m,g.nextUnit);delete g.nextUnit}
-  if(m.instanceId===s.forgedId)fire(119,n=>{hp(m,n);shield(m)})
+  if(forged(s,m))fire(119,n=>{hp(m,n);shield(m)})
  }
  function card(s,c,d,index,cost){
   const {g,p,fire,fetch}=ctx(s)
@@ -108,7 +118,7 @@ export function itemRules(api){
   if(d.kind==='secret'){
    if(g.secrets.some(id=>id!==d.id))fire(115,n=>g.heal115=n)
    g.secrets.push(d.id)
-   if(!cost)fire(116,n=>g.nextUnit=n)
+   if(!cost)fire(116,n=>g.nextUnit=repeat?(g.nextUnit??0)+n:n)
    fire(57,n=>discount(fetch(x=>x.kind==='secret'&&x.id!==d.id),n))
   }
   g.emptyMana=!p.mana&&cost>0
@@ -116,14 +126,16 @@ export function itemRules(api){
   if(g.nextTwo&&!--g.nextTwo)g.extraDraw=true
  }
  function drew(s,c){
-  const {g,fire,def}=ctx(s)
+  const {g,p,fire,def}=ctx(s)
   if(g.firstDraw?.[0]===s.turn){discount(c,g.firstDraw[1]);delete g.firstDraw}
   if(g.discountDraw){discount(c,g.discountDraw);delete g.discountDraw}
   if(!s.activePlayer&&def(c).cost>=5){
    if(g.bigTurn!==s.turn){g.bigTurn=s.turn;g.big=0}
    if(++g.big===2)fire(80,n=>discount(c,n))
   }
-  if(c.instanceId===s.forgedId)fire(59,n=>discount(c,n))
+  // The opening draw follows the mulligan. A kept crafted card has
+  // already arrived, even though the engine reports this draw first.
+  if(forged(s,c))fire(59,n=>discount(repeat?p.hand.find(x=>forged(s,x))??c:c,n))
  }
  function healed(s,c,before,owner){
   const {g,p,fire,hand}=ctx(s)
@@ -267,8 +279,9 @@ export function itemRules(api){
  }
  function weapon(s){
   const {p,fire,g}=ctx(s)
+  if(repeat)g.equipping=true
   if(p.weapon)fire(8,n=>p.weapon.attack+=n)
-  if(p.heroAttacksMadeThisTurn)fire(112,n=>g.laterBonus=n)
+  if(p.heroAttacksMadeThisTurn)fire(112,n=>g.laterBonus=repeat?(g.laterBonus??0)+n:n)
  }
  function shieldDamage(s,amount){
   const {g,fire,next}=ctx(s)
@@ -322,7 +335,7 @@ export function itemRules(api){
    if(card&&def(card).kind==='minion')fire(108,n=>card.handAttack=(card.handAttack??0)+n)
   }
   for(const c of p.hand){
-   if(c.instanceId===s.forgedId)fire(59,n=>discount(c,n))
+   if(forged(s,c))fire(59,n=>discount(c,n))
    if(by(prev.board,c.instanceId)){
     ;(g.back??=[]).push(c.instanceId)
     if(def(c).tribe==='beast')fire(67,n=>boost(c,n))
@@ -330,31 +343,41 @@ export function itemRules(api){
   }
   if(previousWeaponLost(prev,p,a,actor)){
    fire(53,n=>discount(fetch(d=>d.kind==='weapon'),n))
-   if(!actor&&a.type!=='heroAttack'&&q.board.length)fire(111,n=>hit(most(q.board,x=>x.health),n))
+   // R111 requires an effect which destroys our weapon. Replacing it
+   // counts as loss for R53 but does not meet that narrower condition.
+   if(!actor&&a.type!=='heroAttack'&&(!repeat||!g.equipping)&&q.board.length)fire(111,n=>hit(most(q.board,x=>x.health),n))
   }
-  if(prev.weapon&&p.weapon?.durability>prev.weapon.durability&&prev.weapon.cardId===p.weapon.cardId)fire(109,n=>p.weapon.attack+=n)
+  if((!repeat||!g.equipping)&&prev.weapon&&p.weapon?.durability>prev.weapon.durability&&prev.weapon.cardId===p.weapon.cardId)fire(109,n=>p.weapon.attack+=n)
+  if(repeat)delete g.equipping
   if(!actor&&opp.weapon&&!q.weapon)fire(110,armor)
   if(!actor&&prev.lockedMana>p.lockedMana)fire(94,n=>p.heroAttack+=n)
   if(s.turn!==old.turn&&!s.activePlayer){
    if(g.laterBonus){g.heroBonus=g.laterBonus;delete g.laterBonus}
    start(s,prev)
   }
+  let firstShield=true
   for(const m of [...q.board]){
    const before=by(opp.board,m.instanceId)
    if(m.frozenThroughTurn&&!before?.frozenThroughTurn)fire(22,n=>{
     for(const x of neighbor(q.board,m))hit(x,n)
    })
    if(actor&&a.type==='endTurn'&&before?.frozenThroughTurn&&!m.frozenThroughTurn&&before.frozenThroughTurn<=old.turn)fire(23,armor)
-   if(!actor&&before&&has(before,'divineShield')&&!has(m,'divineShield'))fire(91,n=>hit(m,n))
+   if(!actor&&before&&has(before,'divineShield')&&!has(m,'divineShield')&&firstShield){
+    firstShield=false
+    fire(91,n=>hit(m,n))
+   }
   }
   const middle=q.board.find((m,i)=>!m.frozenThroughTurn&&q.board[i-1]?.frozenThroughTurn&&q.board[i+1]?.frozenThroughTurn)
   if(middle)fire(69,n=>hit(middle,n))
   const gained=[]
+  // A neighbor's health gained from R79 must not itself complete the
+  // current +2/+2 condition. Snapshot the deltas before rewards mutate them.
+  const changes=repeat?p.board.map(m=>({attack:m.attack,maxHealth:m.maxHealth})):p.board
   for(const [i,m] of p.board.entries()){
    const before=by(prev.board,m.instanceId)
    if(before&&has(before,'divineShield')&&!has(m,'divineShield')&&!before.wrTempShield)fire(37,n=>m.attack+=n)
    if(has(m,'divineShield')&&(!before||!has(before,'divineShield')))gained.push(i)
-   if(before&&m.attack-before.attack>=2&&m.maxHealth-before.maxHealth>=2)fire(79,n=>neighbor(p.board,m).forEach(x=>hp(x,n)))
+   if(before&&changes[i].attack-before.attack>=2&&changes[i].maxHealth-before.maxHealth>=2)fire(79,n=>neighbor(p.board,m).forEach(x=>hp(x,n)))
    const l=p.board[i-1],r=p.board[i+1],j=prev.board.indexOf(before)
    if(l&&r&&l.attack===r.attack&&(!before||prev.board[j-1]?.attack!==prev.board[j+1]?.attack||
      prev.board[j-1]?.instanceId!==l.instanceId||prev.board[j+1]?.instanceId!==r.instanceId))fire(99,n=>m.attack+=n)
@@ -386,6 +409,6 @@ export function itemRules(api){
   return prev.weapon&&(!p.weapon||!actor&&a.type==='playCard'&&p.weapon.cardId!==prev.weapon.cardId)
  }
  return {summoned,played,card,drew,healed,died,end,expire,beforeAttack,weapon,guard,shield:shieldDamage,after,
-  echo:(s,m,extra)=>ctx(s).echo(m,extra),secret:s=>once(s,55,n=>s.players[0].armor+=n),
+  echo:(s,m,extra)=>ctx(s).echo(m,extra),secret:s=>trigger(s,55,n=>s.players[0].armor+=n,api.passives),
   loss:(s,n)=>ctx(s).loss(n),use:(s,actor,a)=>drink(ctx(s),actor,a)}
 }

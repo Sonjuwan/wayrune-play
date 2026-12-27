@@ -52,11 +52,13 @@ const observations={
  '04_b':'수문 기수가 강화한 양옆 하수인은 기수를 치워도 받은 능력치가 남습니다.'
 }
 export function sightings(view,id,catalog){
- const prefix='wr_foe_'+id.toLowerCase()+'_'
+ const stage=view.opponent?.heroClass?.startsWith('foe_')
+ const prefix=(stage?'foe_':'wr_foe_')+id.toLowerCase()+'_'
  // History stores public messages, not ids. Never infer an ambiguous name
  // from the opponent's class, hand, secret slots or remaining deck.
  const byName=new Map()
  for(const c of Object.values(catalog)){
+  if(stage&&c.id.startsWith('wr_foe_'))continue
   const key=(c.kind==='secret'?'reveal:':'play:')+c.name
   byName.set(key,byName.has(key)?null:c)
  }
@@ -69,7 +71,7 @@ export function sightings(view,id,catalog){
   if(card?.id.startsWith(prefix)){
    const count=(seen.get(card.id)?.count??0)+1
    seen.set(card.id,{id:card.id,name:displayCardName(card),text:card.description,cost:card.cost,attack:card.attack,
-    health:card.health,count,turn,observation:observations[card.id.slice(7)]})
+    health:card.health,count,turn,observation:card.id.startsWith('wr_foe_')?observations[card.id.slice(7)]:undefined})
   }
   if(/^효과 (발동|불발) · /.test(message))effects.push({turn,message})
   if(play||reveal||message==='비밀 설치'||message.startsWith('영웅 능력')){

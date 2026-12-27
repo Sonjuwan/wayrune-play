@@ -1,3 +1,4 @@
+import {releasePolicy as limits} from './release-policy.mjs'
 import {rewardLinks} from './item-links.mjs'
 import {rewardDirections} from './ways.mjs'
 // Inspect only the visible cards. No generator, RNG, AI score or inferred combat result.
@@ -30,7 +31,7 @@ export function fit(deck,pack,removed=[]){
  const lost=types(removed.map(i=>deck[i])).filter(id=>!pack.includes(id)&&!joined.has(id)&&partners(id,pack).length)
  const next=kept.concat(pack)
  return {items,connected:joined.size,lost,fresh:items.filter(x=>!x.owned).length,
-  average:deckStats(next).average,over:Math.max(0,next.length-36)}
+  average:deckStats(next).average,over:limits.maxDeck===null?0:Math.max(0,next.length-limits.maxDeck)}
 }
 
 function pairList(rows,source){
@@ -60,7 +61,7 @@ export function compareRewards(run,index,removed,button){
   '<div class="fit-tabs">'+reports.map((report,i)=>button(summary(report,i),i)).join('')+'</div>'
  const strength={strong:'높음',medium:'중간',none:'낮음'}[run.rewardDetail?.slots?.[index]?.kind]
  const total=run.offer[index].reduce((n,id)=>n+byId.get(id).tier,0)
- const rank=(strength?'연계도 '+strength+' · ':'')+'티어 합 '+total
+ const rank=limits.maxDeck===null?rewardPackName(run,index):(strength?'연계도 '+strength+' · ':'')+'티어 합 '+total
  const cost=current.over?'교체할 카드 '+current.over+'장을 고르면 평균 마나가 정해져요.':
   '평균 마나 '+deckStats(run.deck).average+' → '+current.average
  const loss=current.lost.length?'<div class="fit-loss">내 덱에서 마지막 한 장이 빠져요 · '+current.lost.map(label).join(' · ')+'</div>':''

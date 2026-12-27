@@ -1,3 +1,4 @@
+import {usesGrowth} from './run-edition.mjs'
 import {byId,card,names} from './game.mjs'
 import {ids as artwork} from './art.mjs'
 import {concepts,links} from './offers.mjs'
@@ -44,6 +45,10 @@ function conceptName(type,concept){
 }
 
 export function rewardPackName(run,index){
+ if(usesGrowth(run.rulesEdition)){
+  const group=run.offer[index]
+  return 'T'+byId.get(group[0]).tier+' · '+group.length+'장'
+ }
  const detail=run.rewardDetail,slot=detail?.slots?.[index]
  if(slot?.kind==='none')return conceptName(slot.type,slot.concept)
  // Before independent slots, C was the mixed pack and B started with its linked pair.

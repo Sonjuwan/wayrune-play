@@ -1,10 +1,11 @@
+import {usesGrowth,relicEdition} from './run-edition.mjs'
 import {marketPolicy} from './market.mjs'
 import {book} from './item-book.mjs'
 import {supplyAt,kindOf} from './supply.mjs'
 import {fusionUsed} from './forge.mjs'
 import {chartFor,economy,goldLedger,reachable} from './journey.mjs'
 import {ids as art} from './art.mjs'
-import {enemies} from './data.mjs'
+import {enemies} from './release-cards.mjs'
 
 const regionNames=['나루 초소','종루 시장','성문 고원']
 const enemy=id=>enemies.find(e=>e.id===id)
@@ -77,7 +78,7 @@ export function journeyMap(r,{btn,inspect,overview,journal,items=''}){
 function shopPrices(r){
  const price=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'골드</dd></div>'
  const extras=r.marketEdition===1&&r.items?
-  price('유물 '+marketPolicy.relics+'종',marketPolicy.relicPrice)+price('포션 '+marketPolicy.potions+'종',marketPolicy.potionPrice):''
+  price('유물 '+marketPolicy.relics+'종',marketPolicy.relicPrice)+(marketPolicy.potions?price('포션 '+marketPolicy.potions+'종',marketPolicy.potionPrice):price('무작위 합성',marketPolicy.fusionPrice)):''
  return '<h2 class="stop-title">'+marker('shop')+'길목 상점 <small>보유 '+r.gold+'골드</small></h2>'+
   '<dl class="price-board" aria-label="상품별 단가">'+economy.prices.map((p,i)=>price('T'+(i+1)+' 카드',p)).join('')+
   extras+price('1장 제거',economy.remove)+'</dl>'
@@ -193,7 +194,11 @@ export function trailRecord(r,name){
     const result=entry.winner===0?'승리　+'+(entry.gold??economy.victory[foe.type])+'골드':
      entry.winner===1?'패배　−1 라이프':'무승부'
     lines.push('<span>'+Number(entry.turn)+'턴 · '+result+'</span>')
-    if(entry.winner!==null&&!(entry.winner===1&&foe.type==='보스'))break
+    if(r.rulesEdition===relicEdition&&entry.fired&&Object.keys(entry.fired).length){
+     const counts=Object.entries(entry.fired).map(([id,n])=>book[id].name+' '+Number(n)+'회')
+     lines.push('<span>유물 · '+counts.join(' · ')+'</span>')
+    }
+    if(entry.winner===0||entry.winner===1&&foe.type!=='보스'&&!usesGrowth(r.rulesEdition))break
    }
   }else if(room.type==='supply'){
    const tale=supplyAt(r,chartFor(r),id)?.story
@@ -211,8 +216,9 @@ export function trailRecord(r,name){
   for(const x of choices.filter(x=>x.visit===index+1)){
    const payment=x.spent?' · −'+x.spent+'골드':''
    if(!x.added.length&&!x.removed.length)lines.push('<span>보상 건너뜀</span>')
-   if(x.removed.length)lines.push('<span class="removed">제거　'+x.removed.map(name).join(' · ')+payment+'</span>')
-   if(x.added.length)lines.push('<span class="added">'+(x.spent?'구입':'획득')+'　'+x.added.map(name).join(' · ')+payment+'</span>')
+   const fused=x.added.length===1&&x.removed.length===2
+   if(x.removed.length)lines.push('<span class="removed">'+(fused?'합성 재료':foe&&usesGrowth(r.rulesEdition)?'보상 대신 제거':'제거')+'　'+x.removed.map(name).join(' · ')+(fused?'':payment)+'</span>')
+   if(x.added.length)lines.push('<span class="added">'+(fused?'합성':x.spent?'구입':'획득')+'　'+x.added.map(name).join(' · ')+payment+'</span>')
   }
   return '<li><span>'+(index+1)+'</span><div><b>'+(foe?foe.name:label(room))+'</b>'+lines.join('')+'</div></li>'
  })
