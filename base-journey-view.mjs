@@ -1,4 +1,4 @@
-import {usesGrowth,relicEdition} from './run-edition.mjs'
+import {usesGrowth} from './run-edition.mjs'
 import {marketPolicy} from './base-market.mjs'
 import {book} from './item-book.mjs'
 import {supplyAt,kindOf} from './base-supply.mjs'
@@ -194,7 +194,7 @@ export function trailRecord(r,name){
     const result=entry.winner===0?'승리　+'+(entry.gold??economy.victory[foe.type])+'골드':
      entry.winner===1?'패배　−1 라이프':'무승부'
     lines.push('<span>'+Number(entry.turn)+'턴 · '+result+'</span>')
-    if(r.rulesEdition===relicEdition&&entry.fired&&Object.keys(entry.fired).length){
+    if(usesGrowth(r.rulesEdition)&&entry.fired&&Object.keys(entry.fired).length){
      const counts=Object.entries(entry.fired).map(([id,n])=>book[id].name+' '+Number(n)+'회')
      lines.push('<span>유물 · '+counts.join(' · ')+'</span>')
     }
