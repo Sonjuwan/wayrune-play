@@ -58,10 +58,14 @@ const secrets={'02':'tripwire','06':'ice_barrier','10':'noble_sacrifice','02E':'
 export const foeCards=Object.entries(encounters).flatMap(([id,pair])=>[...pair,third[id]].map((card,i)=>({
  ...card,id:'wr_foe_'+id.toLowerCase()+'_'+'abc'[i],class:'neutral',rarity:'basic',collectible:false
 })))
+// Public card list for pre-pilot editions. Secret slots are never part of it.
+export function legacyExclusiveIds(id,edition){
+ return (edition===1?['a','b','c']:['a','b']).map(suffix=>'wr_foe_'+id.toLowerCase()+'_'+suffix)
+}
 export function encounterDeck(enemy,byId,edition=1){
  const source=enemy.deck.map(id=>byId.get(id))
  if(!encounters[enemy.id])return {ids:source.map(c=>c.key),exclusive:[]}
- const exclusive=(edition===1?['a','b','c']:['a','b']).map(suffix=>'wr_foe_'+enemy.id.toLowerCase()+'_'+suffix)
+ const exclusive=legacyExclusiveIds(enemy.id,edition)
  const [a,b,c]=exclusive,replacements=[a,b,a,b]
  if(c)replacements.push(c)
  if(c&&secrets[enemy.id])replacements.push(secrets[enemy.id])

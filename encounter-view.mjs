@@ -1,3 +1,4 @@
+import {legacyExclusiveIds} from './encounter-decks.mjs'
 // D270. The encounter crest and colour identify the opponent in every edition.
 const profiles={
  '01':['#94dec1','M24 40V23M24 32Q8 33 8 15Q25 17 24 32M24 24Q22 9 39 6Q42 23 24 24'],
@@ -18,18 +19,13 @@ export function encounterFor(run,enemy){
  if(run.stageMap!==1||!Object.hasOwn(profiles,enemy.id))return null
  const [color,path]=profiles[enemy.id]
  const attempt=run.attempt
- const info=run.s?.pilot?{power:enemy.power,counter:enemy.counter,cards:[...enemy.cards,...enemy.tokens]}:{}
+ const info=run.s?.pilot?{power:enemy.power,counter:enemy.counter,cards:[...enemy.cards,...enemy.tokens]}:
+  {legacyIds:legacyExclusiveIds(enemy.id,run.encounterEdition)}
  return {id:enemy.id,name:enemy.name,rank:enemy.type,color,path,attempt,...info}
 }
 
 // D265. Read the same public pilot timeline as the combat engine. Never
 // infer a target from the opponent's hand, board position or the next action.
-const stageHints={
- '01':'묘목 생존 시 +1/+1','02':'들개 둘부터 공격력 +1','02E':'짐승 둘 생존 시 공격력 +2',
- '03':'첫 기계에 보호막','05':'궤짝 하나가 3/3으로 변신','06':'두 턴마다 맨 왼쪽 조준',
- '06E':'세 턴마다 최고 공격력 조준','07':'첫 사망 시 불씨 저장','09':'가장 다친 하수인 3 회복',
- '10':'세 턴마다 기병 공격력 +2','10E':'군기 생존 시 기병 공격력 +2','11':'큰 나무 사망 시 가지 둘'
-}
 function pilotEvent(e){
  const {kind,amount:n,targets}=e
  if(e.type==='phase')return '2페이즈 · 방어도 +3'
@@ -57,7 +53,7 @@ export function stageField(s){
  const base={phase,recent,marks:[],count:events.length}
  if(!q){
   const line=id==='04'?'물결까지 '+(3-turn%3)+'턴 · 피해 '+phase:
-   id==='07'&&p.embers?'불씨 '+p.embers+'개 · 다음 턴 1/1 소환':stageHints[id]
+   id==='07'&&p.embers?'불씨 '+p.embers+'개 · 다음 턴 1/1 소환':null
   return {...base,line}
  }
  const targets=q.marks.map(t=>s.players[t.player].board.find(m=>m.instanceId===t.instanceId&&

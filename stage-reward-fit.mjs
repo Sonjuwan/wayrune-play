@@ -61,7 +61,7 @@ export function compareRewards(run,index,removed,button){
   '<div class="fit-tabs">'+reports.map((report,i)=>button(summary(report,i),i)).join('')+'</div>'
  const strength={strong:'높음',medium:'중간',none:'낮음'}[run.rewardDetail?.slots?.[index]?.kind]
  const total=run.offer[index].reduce((n,id)=>n+byId.get(id).tier,0)
- const rank=limits.maxDeck===null?rewardPackName(run,index):(strength?'연계도 '+strength+' · ':'')+'티어 합 '+total
+ const rank=limits.maxDeck===null?run.offer[index].length+'장':(strength?'연계도 '+strength+' · ':'')+'티어 합 '+total
  const cost=current.over?'교체할 카드 '+current.over+'장을 고르면 평균 마나가 정해져요.':
   '평균 마나 '+deckStats(run.deck).average+' → '+current.average
  const loss=current.lost.length?'<div class="fit-loss">내 덱에서 마지막 한 장이 빠져요 · '+current.lost.map(label).join(' · ')+'</div>':''

@@ -2,7 +2,7 @@ import {usesGrowth} from './run-edition.mjs'
 import {byId,card,names} from './game.mjs'
 import {ids as artwork} from './art.mjs'
 import {concepts,links} from './offers.mjs'
-import {displayCardName} from './display.mjs'
+import {displayCardName,singleEffects,packEffects,payoffEffects} from './display.mjs'
 
 const types={minion:'하수인',spell:'주문',weapon:'무기',secret:'비밀',coin:'동전'}
 const escaped={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
@@ -44,11 +44,29 @@ function conceptName(type,concept){
  return concepts[concept]+' 하수인'
 }
 
-export function rewardPackName(run,index){
- if(usesGrowth(run.rulesEdition)){
-  const group=run.offer[index]
-  return 'T'+byId.get(group[0]).tier+' · '+group.length+'장'
+function growthPackName(ids){
+ if(ids.length===1)return singleEffects[ids[0]]??html(displayCardName(card(ids[0])))
+ // The save stores only IDs. Find a topic shared by the whole pack, in
+ // either direction, including two separate copies of the same supplier.
+ const group=ids.map(id=>byId.get(id))
+ for(const [i,one] of group.entries()){
+  const others=group.filter((_,j)=>j!==i)
+  // A double is always the supplier. A reverse link may still exist.
+  const doubled=others.length===2&&others[0]===others[1]
+  for(const give of doubled?[false]:[true,false]){
+   const pairs=others.map(other=>give?links(one,other):links(other,one))
+   const tag=pairs[0].find(t=>pairs.every(tags=>tags.includes(t)))
+   if(!tag)continue
+   const effects=(give?others:[one]).map(c=>payoffEffects[tag]?.[c.id])
+   if(effects[0]&&effects.every(effect=>effect===effects[0]))return effects[0]
+   return packEffects[tag]??synergyNames[tag]??html(tag)+(tag.includes(' ')?'':' 연계')
+  }
  }
+ return '카드 묶음'
+}
+
+export function rewardPackName(run,index){
+ if(usesGrowth(run.rulesEdition))return growthPackName(run.offer[index])
  const detail=run.rewardDetail,slot=detail?.slots?.[index]
  if(slot?.kind==='none')return conceptName(slot.type,slot.concept)
  // Before independent slots, C was the mixed pack and B started with its linked pair.
