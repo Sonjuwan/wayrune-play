@@ -1,7 +1,7 @@
 import {assetURL,releaseID} from './update.mjs'
 import {version} from './menu.mjs'
 
-const media=/^(?:art\/\d+\.webp|dusk\.webp|icons\/icon-192\.png|music-stage-\d\d\.mp3)$/
+const media=/^(?:art\/\d+\.webp|d(?:277|281|285|288|293)-art\/(?:[a-z-]+\/)?[\w-]+\.webp|dusk\.webp|practice\.html)$/
 async function encode(buffer){
  const bytes=new Uint8Array(buffer)
  if(typeof bytes.toBase64==='function')return bytes.toBase64()

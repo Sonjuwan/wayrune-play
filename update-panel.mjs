@@ -8,7 +8,7 @@ export function updateControls(hosted,hasRun,importable){
  if(hasRun)open.searchParams.set('wr-import','1')
  const filePage=new URL(gameURL)
  filePage.searchParams.set('wr-file','1')
- const main=hosted?'<button type="button" class="update-check">새 버전 확인</button><button type="button" class="gold update-apply" hidden>지금 업데이트</button>':
+ const main=hosted?(hasRun?'<button type="button" class="update-export">모험 저장 파일 받기</button>':'')+'<button type="button" class="update-check">새 버전 확인</button><button type="button" class="gold update-apply" hidden>지금 업데이트</button>':
   '<a class="gold update-online" href="'+filePage.href+'" target="_blank" rel="noopener">최신 HTML 파일 받기</a>'+
   '<a class="update-online" href="'+open.href+'" target="_blank" rel="noopener">온라인판 열기</a>'+
   (hasRun?'<button type="button" class="update-export">모험 저장 파일 받기</button>':'')
@@ -29,7 +29,7 @@ export function bindUpdatePanel({modal,hosted,save,resume,exportSave,importSave,
  modal.addEventListener('close',dispose)
  const exportButton=pane.querySelector('.update-export')
  if(exportButton)exportButton.onclick=()=>{
-  try{exportSave();message('새 버전의 게임 업데이트에서 파일판 모험 가져오기를 눌러 주세요.')}
+  try{exportSave();message('모험 기록을 내보냈어요. 불러올 때는 메인 메뉴의 게임 업데이트에서 파일판 모험 가져오기를 선택하세요.')}
   catch{message('모험 저장 파일을 만들 수 없어요. 현재 게임은 계속할 수 있어요.')}
  }
  const input=pane.querySelector('input[type=file]')
