@@ -1,5 +1,6 @@
 import {assetURL,releaseID} from './update.mjs'
-import {version} from './menu.mjs'
+export const offlineVersion='0.63.0'
+const version=offlineVersion
 
 const media=/^(?:art\/\d+\.webp|d(?:277|281|285|288|293|330)-art\/(?:[a-z-]+\/)?[\w-]+\.webp|dusk\.webp|practice\.html)$/
 async function encode(buffer){

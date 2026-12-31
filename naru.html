@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091519">
+<title>웨이룬 어드벤처 · 나루 전투 · v0.64.0</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png">
+<style id="adventure-style">*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#eed392;--line:#947b4b;--muted:#b7c5c7;--serif:"Noto Serif CJK KR","Batang","AppleMyungjo",serif}
+body{margin:0;color:#fff6e2;font:16px/1.55 system-ui,"Apple SD Gothic Neo",sans-serif;background:#08151b;word-break:keep-all}
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;isolation:isolate}
+#app[hidden]{display:none}
+#app:before,#app:after{position:fixed;inset:0;z-index:-1;content:"";background:var(--scene) center/cover;filter:saturate(.65) brightness(.56)}
+#app:after{background:linear-gradient(180deg,#081017eb,#07242b85 29%,#071a20a8 72%,#040e15f2),radial-gradient(ellipse at center,#4f6b7200,#040e17bc);filter:none}
+button{cursor:pointer;touch-action:manipulation;color:inherit;background:transparent;font:inherit;border:0;display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:0;transition:color .18s,background-color .18s,filter .18s}
+button:hover{color:#fff3c8;filter:brightness(1.2)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button svg{width:1.22em;height:1.22em;flex-shrink:0}
+h1,h2,h3,p{margin:0}
+h1,h2,.hero-name,.gold,.brand{font-family:var(--serif);font-weight:700;text-shadow:0 2px 5px #0008}
+#loading{margin:auto;color:var(--gold)}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 clamp(22px,4vw,80px);height:clamp(62px,8.5vh,84px);border-bottom:1px solid #d4bb7e40;background:linear-gradient(90deg,#07121aed,#07121a66,#07121aca)}
+.brand{display:flex;align-items:center;gap:10px;line-height:1.2;letter-spacing:.16em;font-size:22px;color:var(--gold)}
+.brand svg{width:36px;height:42px}
+.brand small{display:block;font:600 9px Georgia,serif;letter-spacing:.32em;margin-top:4px}
+nav{display:flex;gap:24px;align-items:center;color:#e7dcc1;font-size:14px}
+nav button{min-height:42px}
+nav svg{color:var(--gold)}
+#full{font-size:17px;min-width:32px}
+.choose{width:min(1100px,91vw,141vh);margin:auto;display:grid;grid-template-columns:1.53fr 1fr;gap:clamp(20px,3vw,49px);align-items:center;padding:clamp(18px,4vh,52px) 0}
+.roster{min-width:0}
+.heading{display:flex;align-items:center;gap:17px;flex-direction:row-reverse;justify-content:flex-end;margin-bottom:clamp(14px,2.2vh,28px)}
+.heading h1{font-size:clamp(24px,3.65vh,38px);letter-spacing:.045em;line-height:1.4}
+.heading span{font-weight:500;color:var(--gold);font-size:14px;padding-left:17px;border-left:1px solid #cfb47980;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(9px,1.5vh,16px)}
+.grid button{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.17;min-width:0;width:100%;background:#101719;border-radius:8px;border:1px solid #978359;box-shadow:0 5px 14px #0008}
+.grid img{width:100%;height:100%;object-fit:cover;object-position:center 28%;transition:transform .3s}
+.grid button:before,.grid button:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none}
+.grid button:before{box-shadow:inset 0 0 24px #10151c66;background:linear-gradient(transparent 37%,#080f1a44 56%,#040c15ed 99%)}
+.grid button:after{inset:4px;border:1px solid #e5cc8133;border-radius:4px}
+.grid button[aria-pressed=true]{border-color:#ffe6a0;box-shadow:0 0 0 2px #e1b864,0 0 22px #efad3370;filter:brightness(1.12)}
+.grid button[aria-pressed=true]:after{border-color:#fbe1a887}
+.grid button:hover img{transform:scale(1.055)}
+.hero-name{position:absolute;bottom:8%;left:7%;display:flex;align-items:center;gap:8px;z-index:2;font-size:clamp(15px,min(2.3vh,1.68vw),21px);text-shadow:0 2px 5px #000,1px 1px 2px #000}
+.hero-name i{display:block;width:1.77em;height:1.77em;filter:drop-shadow(0 2px 4px #000)}
+.grid button[aria-pressed=true] .hero-name{color:#ffe6a0}
+aside,#info{border:1px solid #ac905a;background:radial-gradient(ellipse 100% 70% at 50% 0,#27414655,transparent),linear-gradient(150deg,#13272ff7,#0b1720fa 60%,#0d1f27fc);box-shadow:inset 0 0 0 4px #08171e,inset 0 0 0 5px #bda46f3d,0 15px 44px #0006;border-radius:11px}
+aside{padding:clamp(18px,min(3.5vh,2.7vw),40px);text-align:center}
+#details{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:clamp(12px,2vh,21px)}
+.crest{width:clamp(66px,10.5vh,109px);aspect-ratio:1;margin:0 auto 7px;position:relative;filter:drop-shadow(0 4px 9px #0006)}
+.crest svg,.hero-name svg{display:block;width:100%;height:100%}
+.crest:before,.crest:after,h3:after,h3:before{position:absolute;content:"";top:50%;height:1px;width:85%;left:110%;background:linear-gradient(to right,#eac375b3,transparent)}
+.crest:before{left:auto;right:110%;transform:scale(-1)}
+h2{font-size:clamp(23px,min(3.3vh,2.25vw),31px);line-height:1.44;letter-spacing:-.03em}
+#list{color:var(--gold);font-size:14px;margin-top:4px;min-height:28px}
+.ability,.rivals,#enemy{display:flex;gap:12px;align-items:center;text-align:left}
+.ability{border-block:1px solid #84979c45;background:linear-gradient(90deg,#19374700,#23445177 35%,#172d38a8 73%,transparent);padding:13px 2px}
+.ability img,#enemy img{width:clamp(43px,6.9vh,61px);aspect-ratio:1;object-fit:cover;border:1px solid #cca763;border-radius:50%;box-shadow:0 3px 6px #050b10}
+.ability strong{color:#fae0a6}
+.ability b,li b{display:inline-grid;place-items:center;width:1.58em;height:1.58em;border-radius:50%;font:700 14px/1 Georgia,serif;background:radial-gradient(ellipse at 35% 25%,#508cc7,#17448b 70%);color:white;border:1px solid #8cc6fa}
+.ability b{margin-left:10px;font-size:13px}
+.ability p,#enemy p{font-size:14px;color:#cbdbdf;line-height:1.53;margin-top:3px}
+.tip{text-align:left;font-size:clamp(14px,1.78vh,16px);line-height:1.65;color:#d5dcde}
+.opponent h3{display:flex;align-items:center;gap:14px;justify-content:space-between;color:#d6be82;font-weight:600;font-size:13px;letter-spacing:.14em;margin-bottom:12px}
+.opponent h3:before,.opponent h3:after{position:static;width:auto;flex-grow:1}
+.opponent h3:before{transform:scale(-1)}
+.rivals{justify-content:space-between;gap:4px}
+.rivals button{border:1px solid #ab935968;color:var(--gold);height:39px;width:33px;border-radius:5px}
+#enemy strong{font-size:17px}
+em{font-style:normal;color:#ffa698}
+#marks{display:flex;justify-content:center;margin:4px 0 -8px}
+#marks button{width:24px;height:24px}
+#marks button:before{content:"";border:1px solid var(--line);transform:rotate(45deg);width:6px;height:6px}
+#marks [aria-pressed=true]:before{background:var(--gold)}
+.gold{min-height:clamp(50px,7vh,64px);font-size:20px;color:#281a0c;background:linear-gradient(#ffe6a5,#e1b663 56%,#c99946);border:1px solid #ffe6af;border-radius:6px;box-shadow:inset 0 0 0 3px #c8974e,inset 0 0 0 4px #fff2bd8c,0 3px 0 #694215,0 5px 18px #0007;text-shadow:0 1px 1px #fff6}
+.gold:hover{color:#191007}
+#info{width:min(540px,92vw);color:#fcf4df;padding:12px 22px 22px;max-height:90dvh}
+#info::backdrop{background:#000b;backdrop-filter:blur(5px)}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px;border-bottom:1px solid var(--line)}
+.bar h2{font-size:21px}
+.bar button{width:38px;height:38px}
+.scroll{overflow:auto;max-height:calc(88dvh - 106px);overscroll-behavior:contain}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:14px;align-items:center;font-size:15px;padding:11px 8px 11px 2px;border-bottom:1px solid #44504b}
+li b{flex:none;width:27px;height:27px;font-size:15px}
+li span{margin-left:auto;color:var(--gold)}
+li small,li p{color:var(--muted);font-size:13px}
+article{font-size:15px;line-height:1.7}
+article h3{color:var(--gold);margin-top:12px}
+article h3:before,article h3:after{display:none}
+.end{margin:auto;width:min(440px,92vw);padding:22px 0}
+.end h1{font-size:2.6rem;color:var(--gold)}
+.end p{color:#d3e1e1}
+.end button{width:100%;margin-top:12px;font-weight:bold}
+.end .gold{margin-top:30px;font-size:18px}
+.end button:not(.gold){border:1px solid #93815d;border-radius:6px;min-height:46px;color:#f4dfaf}
+@media(min-width:841px) and (max-height:730px){
+ .choose{width:min(1080px,94vw,136vh);padding:12px 0}
+ #details{padding:18px 24px;gap:10px}
+ .crest{width:63px}.ability{padding:8px 0}.tip{font-size:14px;line-height:1.5}
+ #list{margin:0}.opponent h3{margin-bottom:7px}
+}
+@media(max-width:840px) and (orientation:portrait), (max-width:620px) {
+ header{height:56px;padding:0 16px}
+ .brand{font-size:17px;gap:5px}.brand svg{width:28px;height:34px}.brand small{font-size:8px}
+ nav{gap:12px;font-size:13px}
+ .heading{margin-bottom:12px}.heading h1{font-size:22px}
+ .choose{width:min(94%,560px);grid-template-columns:1fr;gap:18px;padding:15px 0 22px}
+ .grid{gap:8px}.grid button{aspect-ratio:1.21}
+ .hero-name{font-size:clamp(12px,3.25vw,16px);gap:4px;bottom:6%}
+ .hero-name i{width:1.5em;height:1.5em}
+ #details{gap:12px;padding:17px 19px 20px}
+ .deck-name{display:flex;gap:10px;align-items:center}
+ .deck-name .crest{display:none}
+ .deck-name h2{font-size:clamp(17px,5vw,21px)}
+ #list{margin:0 0 0 auto;font-size:12px;flex:none}
+ .ability{padding:8px 2px}.tip{font-size:14px;line-height:1.55}
+ .ability p,#enemy p{font-size:13px}
+ .ability img,#enemy img{width:42px}
+ .opponent h3{display:none}#marks{margin:0 0 -9px}
+ .gold{min-height:47px;font-size:18px}
+}
+@media(min-width:621px) and (orientation:landscape) and (max-height:590px){
+ header{height:44px}.brand{font-size:16px}.brand svg{height:30px}
+ .choose{width:min(96%,166vh);grid-template-columns:1.25fr 1fr;gap:18px;padding:9px 0}
+ .grid{gap:7px}.grid button{aspect-ratio:1.31}
+ .hero-name{font-size:12px;gap:3px}
+ .hero-name i{width:18px;height:18px}
+ .heading{margin-bottom:7px}.heading h1{font-size:18px}
+ #details{padding:13px 16px;gap:6px}
+ .deck-name{display:flex;align-items:center;gap:3px}
+ .deck-name h2{font-size:16px}.deck-name .crest,.opponent h3{display:none}
+ #list{margin:0 0 0 auto;font-size:12px}
+ .ability img,#enemy img{width:34px}.ability{padding:6px 0}
+ .tip,.ability p,#enemy p{font-size:12px;line-height:1.42}
+ .ability strong,#enemy strong{font-size:14px}
+ #marks{margin:0 0 -7px}.gold{min-height:40px;font-size:16px}
+}
+#home{display:inline-flex;align-items:center;min-height:42px;color:var(--gold);text-decoration:none;gap:.25em}
+#home svg{width:1.1em;height:1.1em}
+#home:focus-visible{outline:2px solid white}
+@media(max-width:375px){.brand span{display:none}nav{gap:10px}}
+@media(orientation:landscape) and (max-height:590px){
+ header{padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+}
+@media (min-width:621px) and (orientation:landscape) and (max-height:375px) {
+ .choose{width:min(94vw,188vh);grid-template-columns:1.13fr 1fr;gap:12px;padding:5px 0}
+ .grid button{aspect-ratio:1.48}
+ .heading{margin-bottom:4px}
+ #details{padding:6px 10px;gap:3px}
+ #list{flex:none;gap:3px}
+ .deck-name h2{font-size:15px}
+ .ability,#enemy{gap:7px}
+ .ability{padding:4px 0}
+ .ability p,#enemy p{margin-top:0}
+ .tip{line-height:1.32}
+ .rivals button{width:36px}
+ #marks{margin:0 0 -5px}
+}
+@media (max-width:620px) and (orientation:portrait) {
+ header{padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}
+ .choose{padding-bottom:max(22px,env(safe-area-inset-bottom))}
+}
+</style>
+<style id="table" media="not all"></style>
+</head>
+<body>
+<main id="app"><div id="loading" role="status">웨이룬 · 전투를 준비하는 중…</div></main>
+<dialog id="info"></dialog>
+<script type="application/json" id="images">{"art/0.webp":null,"art/1.webp":null,"art/10.webp":null,"art/102.webp":null,"art/105.webp":null,"art/106.webp":null,"art/107.webp":null,"art/109.webp":null,"art/11.webp":null,"art/111.webp":null,"art/114.webp":null,"art/12.webp":null,"art/120.webp":null,"art/122.webp":null,"art/123.webp":null,"art/125.webp":null,"art/130.webp":null,"art/131.webp":null,"art/134.webp":null,"art/14.webp":null,"art/143.webp":null,"art/150.webp":null,"art/158.webp":null,"art/160.webp":null,"art/164.webp":null,"art/168.webp":null,"art/169.webp":null,"art/17.webp":null,"art/170.webp":null,"art/173.webp":null,"art/176.webp":null,"art/180.webp":null,"art/183.webp":null,"art/189.webp":null,"art/193.webp":null,"art/199.webp":null,"art/2.webp":null,"art/201.webp":null,"art/209.webp":null,"art/215.webp":null,"art/217.webp":null,"art/229.webp":null,"art/232.webp":null,"art/233.webp":null,"art/237.webp":null,"art/238.webp":null,"art/239.webp":null,"art/245.webp":null,"art/248.webp":null,"art/25.webp":null,"art/257.webp":null,"art/259.webp":null,"art/263.webp":null,"art/264.webp":null,"art/265.webp":null,"art/27.webp":null,"art/270.webp":null,"art/273.webp":null,"art/276.webp":null,"art/28.webp":null,"art/284.webp":null,"art/287.webp":null,"art/288.webp":null,"art/29.webp":null,"art/290.webp":null,"art/293.webp":null,"art/3.webp":null,"art/300.webp":null,"art/309.webp":null,"art/31.webp":null,"art/312.webp":null,"art/315.webp":null,"art/319.webp":null,"art/323.webp":null,"art/339.webp":null,"art/34.webp":null,"art/342.webp":null,"art/35.webp":null,"art/352.webp":null,"art/354.webp":null,"art/355.webp":null,"art/358.webp":null,"art/367.webp":null,"art/37.webp":null,"art/370.webp":null,"art/371.webp":null,"art/374.webp":null,"art/378.webp":null,"art/379.webp":null,"art/382.webp":null,"art/391.webp":null,"art/393.webp":null,"art/394.webp":null,"art/396.webp":null,"art/4.webp":null,"art/413.webp":null,"art/414.webp":null,"art/416.webp":null,"art/424.webp":null,"art/43.webp":null,"art/439.webp":null,"art/44.webp":null,"art/46.webp":null,"art/47.webp":null,"art/479.webp":null,"art/483.webp":null,"art/49.webp":null,"art/493.webp":null,"art/5.webp":null,"art/50.webp":null,"art/508.webp":null,"art/51.webp":null,"art/514.webp":null,"art/52.webp":null,"art/53.webp":null,"art/54.webp":null,"art/55.webp":null,"art/550.webp":null,"art/551.webp":null,"art/558.webp":null,"art/56.webp":null,"art/567.webp":null,"art/57.webp":null,"art/572.webp":null,"art/576.webp":null,"art/579.webp":null,"art/58.webp":null,"art/580.webp":null,"art/581.webp":null,"art/582.webp":null,"art/583.webp":null,"art/584.webp":null,"art/585.webp":null,"art/588.webp":null,"art/589.webp":null,"art/59.webp":null,"art/590.webp":null,"art/591.webp":null,"art/593.webp":null,"art/595.webp":null,"art/596.webp":null,"art/6.webp":null,"art/600.webp":null,"art/601.webp":null,"art/602.webp":null,"art/603.webp":null,"art/604.webp":null,"art/605.webp":null,"art/607.webp":null,"art/608.webp":null,"art/609.webp":null,"art/61.webp":null,"art/610.webp":null,"art/62.webp":null,"art/64.webp":null,"art/65.webp":null,"art/66.webp":null,"art/660.webp":null,"art/664.webp":null,"art/665.webp":null,"art/666.webp":null,"art/672.webp":null,"art/673.webp":null,"art/674.webp":null,"art/675.webp":null,"art/676.webp":null,"art/677.webp":null,"art/678.webp":null,"art/679.webp":null,"art/68.webp":null,"art/680.webp":null,"art/681.webp":null,"art/684.webp":null,"art/69.webp":null,"art/7.webp":null,"art/70.webp":null,"art/71.webp":null,"art/72.webp":null,"art/74.webp":null,"art/75.webp":null,"art/76.webp":null,"art/78.webp":null,"art/8.webp":null,"art/80.webp":null,"art/81.webp":null,"art/82.webp":null,"art/84.webp":null,"art/85.webp":null,"art/9.webp":null,"art/91.webp":null,"art/92.webp":null,"art/93.webp":null,"art/94.webp":null,"art/96.webp":null,"art/99.webp":null,"d277-art/cards/foe_01_01.webp":null,"d277-art/cards/foe_01_02.webp":null,"d277-art/cards/foe_01_03.webp":null,"d277-art/cards/foe_01_04.webp":null,"d277-art/cards/foe_01_05.webp":null,"d277-art/cards/foe_01_06.webp":null,"d277-art/cards/foe_02_01.webp":null,"d277-art/cards/foe_02_02.webp":null,"d277-art/cards/foe_02_03.webp":null,"d277-art/cards/foe_02_04.webp":null,"d277-art/cards/foe_02_05.webp":null,"d277-art/cards/foe_02_06.webp":null,"d277-art/cards/foe_a_01.webp":null,"d277-art/cards/foe_a_02.webp":null,"d277-art/cards/foe_a_03.webp":null,"d277-art/cards/foe_a_04.webp":null,"d277-art/cards/foe_a_05.webp":null,"d277-art/cards/foe_a_06.webp":null,"d277-art/portraits/01.webp":null,"d277-art/portraits/02.webp":null,"d277-art/portraits/A.webp":null,"d277-art/tokens/foe_01_t01.webp":null,"d293-art/N008.webp":null,"d330-art/1.webp":null,"d330-art/10.webp":null,"d330-art/11.webp":null,"d330-art/12.webp":null,"d330-art/13.webp":null,"d330-art/2.webp":null,"d330-art/3.webp":null,"d330-art/4.webp":null,"d330-art/5.webp":null,"d330-art/6.webp":null,"d330-art/7.webp":null,"d330-art/8.webp":null,"d330-art/9.webp":null,"art/592.webp":null,"d330-art/905.webp":null}</script>
+
+<script type="module" src="./naru.mjs?wr=0.64.0"></script>
+</body></html>

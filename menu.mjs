@@ -1,5 +1,7 @@
 // This screen is deliberately independent of the saved encounter state.
-export const version='0.63.0'
+import {displayWindow} from './install.mjs'
+export const version='0.64.0'
+function naru(){displayWindow().location.assign(new URL('./naru.html?v='+version,document.baseURI).href)}
 const icons={
  install:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
  gear:'<path d="M10 2h4l.6 2.8 2 .9 2.4-1.4 2.7 3-1.6 2.3.7 1.8 2.2.6v3.5l-2.9.5-.9 1.9 1.3 2.1-3 2.4-2.1-1.6-2 .5-.5 2.7H9.6l-.8-2.7-2-.8-2.2 1.1-2.4-2.9 1.6-2.2-.6-1.9L.9 13V9.7l2.7-.6 1-1.9-1.3-2 3-2.5L8.6 4z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3.6"/>',
@@ -21,7 +23,8 @@ const crest=`<svg aria-hidden="true" class="crest" viewBox="0 0 204 86" fill="no
  <path d="M74 43h-9m74 0h-9m-67 0-4-3-4 3 4 3zm78 0 4-3 4 3-4 3z" fill="currentColor"/>
 </svg>`
 const changes=[
- [version,'두 가지 모험과 할렌의 세 얼굴',[
+ [version,'나루 전투',['아홉 영웅 중 하나를 고르고 나루 초소의 상대 세 명에게 도전하세요. 덱을 미리 살펴보고, 전투가 끝나면 같은 손패로 다시 도전하거나 덱을 섞을 수 있어요.','나루 전투는 한 판씩 즐기는 모드예요. 진행 중인 모험은 메인 메뉴의 이어하기에서 계속할 수 있어요.']],
+ ['0.63.0','두 가지 모험과 할렌의 세 얼굴',[
  '새 모험에서 오리지널 300종과 챕터 1 포함 600종 중 하나를 고르세요. 두 모드의 기록은 따로 보관해요.',
  '승리하면 세 장씩 담긴 보상 세 묶음을 비교해 보세요. 덱에 맞는 한 묶음을 받거나 모두 넘길 수 있어요.',
  '나루 초소의 할렌은 전투가 길어지면 두 번 더 모습을 바꿔요. 이긴 덱으로 종루 시장까지 도전하세요.',
@@ -96,7 +99,7 @@ export function mainMenu({btn,run,names,pick,resume,settings,news,help}){
  return '<section class="landing" aria-label="메인 메뉴"><div class="mast">'+crest+
  '<h1>웨이룬 <span>어드벤처</span></h1></div>'+
  '<div class="launch">'+(run?btn('<strong>'+(ended(run)?'모험 결과':'이어하기')+'</strong><small>'+status+'</small>',resume,'emboss primary saved'):'')+
- btn('<strong>모험 시작</strong>',pick,'emboss '+(run?'secondary':'primary'))+'</div>'+
+ '<div class="wr-modes">'+btn('<strong>모험 시작</strong>',pick,'emboss '+(run?'secondary':'primary'))+btn('<strong>나루 전투</strong>',naru,'emboss secondary wr-naru')+'</div>'+'</div>'+
  '<nav class="utilities" aria-label="게임 메뉴">'+btn(icon('gear')+'설정',settings)+btn(icon('scroll')+'게임 업데이트',news)+btn(icon('book')+'도움말',help)+'</nav></section>'+
  '<span class="edition">v'+version+'</span>'
 }

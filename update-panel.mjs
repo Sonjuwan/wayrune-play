@@ -1,6 +1,6 @@
 import {compareVersions,latestRelease,prepareRelease,resumeParam} from './update.mjs'
 import {gameURL} from './install.mjs'
-import {offlineDownload} from './file-update.mjs'
+import {offlineDownload,offlineVersion} from './file-update.mjs'
 import {version} from './menu.mjs'
 
 export function updateControls(hosted,hasRun,importable){
@@ -15,7 +15,7 @@ export function updateControls(hosted,hasRun,importable){
  return '<section class="update-controls" aria-label="버전 확인"><p>실행 중 <strong>v'+version+'</strong></p>'+
   '<p role="status" aria-live="polite" class="update-status">'+(hosted?'배포 버전을 확인하고 있어요.':hasRun?'새 파일판이나 온라인판으로 모험을 옮기려면 모험 저장 파일도 받아 주세요.':'최신 파일을 받거나 온라인판에서 바로 플레이할 수 있어요.')+'</p>'+
   '<div class="update-actions">'+main+'</div>'+
-  (hosted?'<details class="update-file"><summary>오프라인 HTML 받기</summary><button type="button" class="prepare-file">파일 준비</button> <a class="update-download" hidden>HTML 저장</a><p role="status" class="file-status"></p></details>':'')+
+  (hosted?'<details class="update-file"><summary>기존 모험 오프라인 HTML 받기 · v'+offlineVersion+'</summary><button type="button" class="prepare-file">파일 준비</button> <a class="update-download" hidden>HTML 저장</a><p role="status" class="file-status"></p></details>':'')+
   (importable?'<details class="update-transfer"><summary>파일판 모험 가져오기</summary><label>웨이룬 모험 저장 파일 <input type="file" accept=".json,application/json"></label></details>':'')+'</section>'
 }
 
@@ -50,9 +50,9 @@ export function bindUpdatePanel({modal,hosted,save,resume,exportSave,importSave,
    const blob=await offlineDownload(base,fetcher,task.signal,(n,total)=>{if(alive())fileStatus.textContent='파일 준비 중 · '+n+' / '+total})
    if(!alive())return
    objectURL=URL.createObjectURL(blob)
-   downloadLink.href=objectURL;downloadLink.download='Wayrune-Adventure-v'+version+'.html'
+   downloadLink.href=objectURL;downloadLink.download='Wayrune-Adventure-v'+offlineVersion+'.html'
    downloadLink.hidden=false;prepare.hidden=true
-   fileStatus.textContent='v'+version+' · '+Math.ceil(blob.size/1000000)+' MB'
+   fileStatus.textContent='v'+offlineVersion+' · '+Math.ceil(blob.size/1000000)+' MB'
    downloadLink.focus()
   }catch(err){if(alive())fileStatus.textContent=err instanceof TypeError?'연결을 확인하고 다시 시도해 주세요.':err.message}
   finally{task.abort();download=null;prepare.disabled=false}

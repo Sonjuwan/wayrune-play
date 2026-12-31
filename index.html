@@ -1,11 +1,16 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091b25"><meta name="application-name" content="웨이룬"><meta name="mobile-web-app-capable" content="yes">
-<meta name="wayrune-build" content="0.63.0"><script type="importmap">{"imports":{"./install.mjs":"./install.mjs?wr=0.63.0","./menu.mjs":"./menu.mjs?wr=0.63.0","./update.mjs":"./update.mjs?wr=0.63.0","./update-panel.mjs":"./update-panel.mjs?wr=0.63.0","./chapter-music.mjs":"./chapter-music.mjs?wr=0.63.0","./battle-sound.mjs":"./battle-sound.mjs?wr=0.63.0","./file-update.mjs":"./file-update.mjs?wr=0.63.0","./launch.mjs":"./launch.mjs?wr=0.63.0","./prior.mjs":"./prior.mjs?wr=0.63.0","./ui.mjs":"./ui.mjs?wr=0.63.0","./shared.mjs":"./shared.mjs?wr=0.63.0","./mode-original.mjs":"./mode-original.mjs?wr=0.63.0","./mode-chapter1.mjs":"./mode-chapter1.mjs?wr=0.63.0","./mode-legacy.mjs":"./mode-legacy.mjs?wr=0.63.0"}}</script>
+<meta name="wayrune-build" content="0.64.0"><script type="importmap">{"imports":{"./install.mjs":"./install.mjs?wr=0.64.0","./menu.mjs":"./menu.mjs?wr=0.64.0","./update.mjs":"./update.mjs?wr=0.64.0","./update-panel.mjs":"./update-panel.mjs?wr=0.64.0","./chapter-music.mjs":"./chapter-music.mjs?wr=0.64.0","./battle-sound.mjs":"./battle-sound.mjs?wr=0.64.0","./file-update.mjs":"./file-update.mjs?wr=0.64.0","./launch.mjs":"./launch.mjs?wr=0.64.0","./prior.mjs":"./prior.mjs?wr=0.64.0","./ui.mjs":"./ui.mjs?wr=0.64.0","./shared.mjs":"./shared.mjs?wr=0.64.0","./mode-original.mjs":"./mode-original.mjs?wr=0.64.0","./mode-chapter1.mjs":"./mode-chapter1.mjs?wr=0.64.0","./mode-legacy.mjs":"./mode-legacy.mjs?wr=0.64.0"}}</script>
 <!-- web-install -->
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/touch-180.png">
 <!-- /web-install -->
-<title>웨이룬 어드벤처 · Wayrune Adventure</title><link id="adventure-style" rel="stylesheet" href="./style.css?wr=0.63.0"><link rel="stylesheet" href="./art.css?wr=0.63.0"><link rel="stylesheet" href="./mobile.css?wr=0.63.0"><link rel="stylesheet" href="./journey.css?wr=0.63.0"></head><body>
+<title>웨이룬 어드벤처 · Wayrune Adventure</title><link id="adventure-style" rel="stylesheet" href="./style.css?wr=0.64.0"><link rel="stylesheet" href="./art.css?wr=0.64.0"><link rel="stylesheet" href="./mobile.css?wr=0.64.0"><link rel="stylesheet" href="./journey.css?wr=0.64.0"><style>#app.home .wr-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#app.home .wr-modes .emboss{padding-inline:12px;font-size:clamp(16px,2.6dvh,21px);min-width:0;white-space:nowrap}
+#app.home .wr-modes strong::before,#app.home .wr-modes strong::after{display:none}
+#app.home .wr-modes .wr-naru::after{background:radial-gradient(ellipse at top,#2b6265,#0c333d 85%);box-shadow:inset 0 0 0 1px #a68750}
+#app.home .wr-modes .wr-naru strong{text-shadow:0 1px 2px #07131b}
+</style></head><body>
 <svg class="land" aria-hidden="true" viewBox="0 0 1600 950" preserveAspectRatio="xMidYMid slice">
 <defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#071322"/><stop offset=".45" stop-color="#235266"/><stop offset=".65" stop-color="#87846b"/><stop offset="1" stop-color="#142633"/></linearGradient>
@@ -24,4 +29,4 @@
 <g fill="#06151f"><use href="#forest" transform="translate(-90 565) scale(2.8)"/><use href="#forest" transform="translate(1240 622) scale(2.4)"/><path d="M0 720l800 135 800-102v197H0z"/></g>
 </svg>
 <main id="app"><h2>모험을 불러오는 중…</h2></main><dialog id="modal"></dialog><div id="notice" role="status"></div>
-<script type="module" src="./launch.mjs?wr=0.63.0"></script></body></html>
+<script type="module" src="./launch.mjs?wr=0.64.0"></script></body></html>
