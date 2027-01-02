@@ -1,6 +1,6 @@
 // This screen is deliberately independent of the saved encounter state.
 import {displayWindow} from './install.mjs'
-export const version='0.64.1'
+export const version='0.64.2'
 function naru(){displayWindow().location.assign(new URL('./naru.html?v='+version,document.baseURI).href)}
 const icons={
  install:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
@@ -23,7 +23,7 @@ const crest=`<svg aria-hidden="true" class="crest" viewBox="0 0 204 86" fill="no
  <path d="M74 43h-9m74 0h-9m-67 0-4-3-4 3 4 3zm78 0 4-3 4 3-4 3z" fill="currentColor"/>
 </svg>`
 const changes=[
- [version,'나루 전투',['전사를 선택하면 클래식 전사 Lv.1~4와 방어도 전사를 골라 플레이할 수 있어요. 덱을 미리 살펴보고, 전투가 끝나면 같은 손패로 다시 도전하거나 덱을 섞을 수 있어요.','나루 전투는 한 판씩 즐기는 모드예요. 진행 중인 모험은 메인 메뉴의 이어하기에서 계속할 수 있어요.']],
+ [version,'나루 전투',['클래식 전사로 한 단계 높은 전사에게 도전하세요. Lv.4에서는 상대가 생명력 40, 첫 턴 2마나, 시작 손패 1장 추가로 맞섭니다. 나루 전투 효과음도 복구했습니다. 덱을 미리 살펴보고, 전투가 끝나면 같은 손패로 다시 도전하거나 덱을 섞을 수 있어요.','나루 전투는 한 판씩 즐기는 모드예요. 진행 중인 모험은 메인 메뉴의 이어하기에서 계속할 수 있어요.']],
  ['0.63.0','두 가지 모험과 할렌의 세 얼굴',[
  '새 모험에서 오리지널 300종과 챕터 1 포함 600종 중 하나를 고르세요. 두 모드의 기록은 따로 보관해요.',
  '승리하면 세 장씩 담긴 보상 세 묶음을 비교해 보세요. 덱에 맞는 한 묶음을 받거나 모두 넘길 수 있어요.',
